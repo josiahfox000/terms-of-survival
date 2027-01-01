@@ -14,6 +14,7 @@ Host keys: **Space** skips, **+ / -** robots, **L** lag check, **M** mute, **F**
 - `?net=local` runs without Firebase, with phones as tabs in the same browser. `?bots=8` watches robots play, `&trap=smile` jumps to one trap and `&twist=opposite` to one twist. `dev/shots.mjs` takes pictures of them.
 - `src/core` is the rules (no drawing), `src/core/traps` the mini games, `src/tv` the screen, `src/phone` the controller, `src/net` the connection.
 - Heads are shrunk from `art/originals` by `tools/make_heads.py`. Faces are never redrawn by hand. Bodies are drawn in `src/tv/sprite.js`.
+- `npm run e2e` also checks every phone control. `dev/deaths.mjs` draws every death on one sheet.
 - Each trap lists its `twists`, and every night mixes them up. Poppy's lines are in `src/core/lines.js`; after changing one, rerun `tools/make_voice.py` (free Kokoro voice, recorded ahead). `npm test` fails if a recording is missing.
 - Shares Deep Spot's Firebase project and its published rules (`database.rules.json` is a copy). Rooms are prefixed `TS-`.
 - The plan is in `docs/superpowers`.

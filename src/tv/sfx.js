@@ -12,6 +12,10 @@ const S = {
   ash: () => { tone(2400, 90, 0.3, 'sawtooth', 0.2); noise(0.7, 2400, 0.25, 0.2); }, pancake: () => { noise(0.4, 260, 0.9); tone(130, 30, 0.35, 'sine', 0.7); tone(300, 1400, 0.25, 'sine', 0.2, 0.2); },
   zap: () => { tone(1900, 200, 0.25, 'sawtooth', 0.18); tone(140, 90, 0.4, 'square', 0.14, 0.1); }, surge: () => { [0, 0.3, 0.6].forEach((a) => tone(980, 980, 0.16, 'square', 0.11, a)); noise(1.2, 300, 0.7, 1.2); }, quiet: () => tone(330, 190, 0.4, 'sawtooth', 0.18),
   safe: () => [660, 880, 1320].forEach((f, i) => tone(f, f, 0.12, 'square', 0.12, i * 0.08)), bonk: () => { noise(0.15, 900, 0.5); tone(500, 120, 0.2, 'square', 0.2); }, slide: () => tone(900, 200, 0.6, 'triangle', 0.25),
+  turn: () => [0, 0.22, 0.44].forEach((a) => tone(1400, 1400, 0.11, 'square', 0.1, a)), bump: () => tone(260, 120, 0.1, 'square', 0.13), grow: () => tone(160, 900, 0.5, 'sawtooth', 0.14), swap: () => { tone(500, 1000, 0.12, 'square', 0.1); tone(1000, 500, 0.12, 'square', 0.1, 0.12); },
+  hop: () => tone(420, 640, 0.07, 'triangle', 0.16), ask: () => tone(880, 1180, 0.09, 'triangle', 0.25), mark: () => tone(600, 600, 0.05, 'square', 0.07), shoot: () => tone(900, 300, 0.09, 'triangle', 0.14), pop: () => { noise(0.18, 1800, 0.35); tone(800, 1500, 0.1, 'square', 0.08); }, gust: () => noise(0.9, 500, 0.3),
+  boxed: () => { noise(0.18, 500, 0.7); tone(700, 300, 0.3, 'sawtooth', 0.1, 0.2); noise(0.2, 300, 0.8, 0.5); }, skeleton: () => { for (let i = 0; i < 5; i++) tone(1800 - i * 200, 200, 0.07, 'sawtooth', 0.15, i * 0.07); [0, 0.08, 0.15, 0.25].forEach((a) => tone(700 + a * 900, 600, 0.04, 'square', 0.12, 0.85 + a)); },
+  launched: () => { tone(200, 2600, 0.9, 'sine', 0.3); noise(0.2, 600, 0.6); tone(2400, 2400, 0.1, 'sine', 0.15, 1.2); }, droned: () => { tone(300, 1100, 1.2, 'sawtooth', 0.1); tone(310, 1130, 1.2, 'square', 0.05); },
   talk: () => tone(780 + Math.random() * 300, 900, 0.05, 'sine', 0.1), win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, f, 0.22, 'square', 0.14, i * 0.14)), step: () => tone(300, 380, 0.06, 'square', 0.08),
 };
 export const sfx = (k) => S[k]?.();

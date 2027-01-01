@@ -105,18 +105,18 @@ Messages: `{t:'join'} {t:'pick',who} {t:'ready',on} {t:'bots',d} {t:'start'} {t:
 
 **Files:** Create `src/core/traps/{delivery,vacuum}.js` and matching `src/tv/traps/*`; `src/phone/tilt.js`; Test `tests/unit/{delivery,vacuum,tilt}.test.js`
 
-- [ ] Delivery tests: full tilt reaches the edge and falls; a bump moves both people; a box pushes you toward the machine; the belt speeds up and changes direction.
-- [ ] Vacuum tests: in the air as the arm passes is safe; grounded dies; a press within `lag` + 100 ms after the pass is forgiven; every reversal has a warning at least 0.8 s before; the second arm comes after 25 s.
-- [ ] Tilt tests: 30 degrees is full tilt; 4 degrees is dead zone; refused, or no reading in 1 s, returns `slider`.
-- [ ] Permission is asked inside the Ready tap. Same robot checks as Task 6. Draw, screenshot, commit.
+- [x] Delivery tests: full tilt reaches the edge and falls; a bump moves both people; a box pushes you toward the machine; the belt speeds up and changes direction.
+- [x] Vacuum tests: in the air as the arm passes is safe; grounded dies; a press within `lag` + 100 ms after the pass is forgiven; every reversal has a warning at least 0.8 s before; the second arm comes after 25 s.
+- [x] Tilt tests: 30 degrees is full tilt; 4 degrees is dead zone; refused, or no reading in 1 s, returns `slider`.
+- [x] Permission is asked inside the Ready tap. Same robot checks as Task 6. Draw, screenshot, commit.
 
 ### Task 8: Prove You're Human and Drone Zone
 
 **Files:** Create `src/core/traps/{human,drones}.js` and matching `src/tv/traps/*`; Test `tests/unit/{human,drones}.test.js`
 
-- [ ] Human tests: window goes from 2.0 s to 0.6 s; wrong or late dies; `opposite` and `don't swipe` only after round 5; `lag` is added to the window.
-- [ ] Drones tests: a shot goes opposite the pull; shots under 0.5 s apart are ignored; you hit only your own drone; each new one is faster; contact kills.
-- [ ] Same robot checks as Task 6. Draw, screenshot, commit.
+- [x] Human tests: window goes from 2.0 s to 0.6 s; wrong or late dies; `opposite` and `don't swipe` only after round 5; `lag` is added to the window.
+- [x] Drones tests: a shot goes opposite the pull; shots under 0.5 s apart are ignored; you hit only your own drone; each new one is faster; contact kills.
+- [x] Same robot checks as Task 6. Draw, screenshot, commit.
 
 ### Task 9: Map, sabotage show, ending
 

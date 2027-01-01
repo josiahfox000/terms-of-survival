@@ -24,6 +24,8 @@ let queue = [], introAt = -1;
 const sec = () => performance.now() / 1000;
 const start = (l) => { const me = (line = { s: l.text, at: sec(), min: l.text.length / 42 + 2.2 }); me.busy = me.at + 1.2; voice.play(l.file).then((d) => { if (d) { me.busy = sec() + d + 0.15; me.min = Math.max(me.min, sec() - me.at + d + 0.7); } }); };
 const speak = (kind, name, { soft, after } = {}) => { const busy = line && (sec() < line.busy || queue.length); if (soft && busy) return; const l = say(kind, name); if (!l) return; if (after && busy) queue.push(l); else { queue = []; start(l); } };
+// the recordings tonight's people can need, and nobody else's
+const mine = (re) => { const here = S.rows(n).map((p) => '-' + p.who); return clips().map((c) => c[0]).filter((f) => re.test(f) && (!/-\d+-/.test(f) || here.some((h) => f.endsWith(h)))); };
 const quiet = () => { queue = []; line = null; voice.hush(); };
 const newCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[(Math.random() * 24) | 0]).join('');
 async function open() {
@@ -35,7 +37,7 @@ async function open() {
   note = ''; sessionStorage.setItem('ts-room', code);
   const u = new URL('play.html', location.href); u.search = ''; u.searchParams.set('r', code); for (const k of ['net', 'emu']) if (q.has(k)) u.searchParams.set(k, q.get(k));
   const m = QRCode.create(u.href, { errorCorrectionLevel: 'L' }).modules; qr = { size: m.size, data: m.data };
-  window.__ts = { n, code, url: u.href, pads };
+  window.__ts = { n, code, url: u.href, pads, traps: TRAPS };
   net.onIntent((pid, m2) => n.intent(pid, m2, Date.now())); net.onPresence((pid, on) => n.presence(pid, on, Date.now())); net.onInput((pid, s) => pads.take(pid, s, Date.now()));
   net.start(); push();
 }
@@ -48,13 +50,13 @@ const sounds = { count: null };
 function events() {
   for (const e of n.drain()) {
     if (e.k === 'join' || e.k === 'late') sfx('join'); else if (e.k === 'pick' || e.k === 'ready' || e.k === 'picked') sfx('blip'); else if (e.k === 'back') speak('back', n.nameOf(e.pid));
-    else if (e.k === 'run') { const x = e.e; if (x.k === 'eye') sfx(n.twist?.id === 'opposite' ? { watch: 'away', away: 'watch' }[x.s] || x.s : x.s); if (x.k === 'beat') sfx(x.s); if (x.k === 'zap') { sfx('zap'); speak('zap', n.nameOf(x.pid), { soft: true }); } if (x.k === 'safe') sfx('safe'); if (x.k === 'die') { sfx(x.death); speak(x.death, n.nameOf(x.pid), { soft: true }); } }
+    else if (e.k === 'run') { const x = e.e; if (x.k === 'eye') sfx(n.twist?.id === 'opposite' ? { watch: 'away', away: 'watch' }[x.s] || x.s : x.s); if (x.k === 'beat') sfx(x.s); if (['turn', 'bump', 'bonk', 'grow', 'swap', 'hop', 'ask', 'mark', 'shoot', 'pop', 'gust'].includes(x.k)) sfx(x.k); if (x.k === 'pop') n.run.pops?.push({ ...x }); if (x.k === 'zap') { sfx('zap'); speak('zap', n.nameOf(x.pid), { soft: true }); } if (x.k === 'safe') sfx('safe'); if (x.k === 'die') { sfx(x.death); speak(x.death, n.nameOf(x.pid), { soft: true }); } }
     else if (e.k === 'phase') {
       lastCount = -1;
       if (e.phase === 'lobby') { quiet(); say = createTalker(); }
-      if (e.phase === 'teach') { quiet(); preview = null; if (n.double) speak('double'); speak(`${n.trap.id}-${n.twist.id}`, '', { after: true }); }
+      if (e.phase === 'teach') { quiet(); preview = null; voice.preload(mine(new RegExp(`^${n.trap.death}-\\d`))); if (n.double) speak('double'); speak(`${n.trap.id}-${n.twist.id}`, '', { after: true }); }
       if (e.phase === 'results') { const top = Object.keys(n.place).filter((p) => n.place[p] === 1); if (top.length > 1) speak('tie', '', { after: true }); else speak('results', n.nameOf(top[0]), { after: true }); }
-      if (e.phase === 'intro') { quiet(); introAt = -1; const here = S.rows(n).map((p) => '-' + p.who); voice.preload(clips().map((c) => c[0]).filter((f) => !/-\d+-/.test(f) || here.some((h) => f.endsWith(h)))); }
+      if (e.phase === 'intro') { quiet(); introAt = -1; voice.preload(mine(/^(intro|zap|results|ending|tie|double|sabotage|nosab|mashoff)-\d/)); }
       if (e.phase === 'sabotage') speak('sabotage');
       if (e.phase === 'sabshow') { quiet(); if (!n.hits.length) speak('nosab'); }
       if (e.phase === 'mashoff') speak('mashoff');
@@ -71,7 +73,7 @@ function draw(now, t) {
   const ph = n.phase;
   if (ph === 'lobby') return S.lobby(g, t, n, { code: code || '....', qr, url: location.host.replace('www.', '') + location.pathname.replace(/index\.html$/, ''), note });
   if (ph === 'intro') { const k = Math.min(LINES.intro.length - 1, Math.floor(since / 4.3)); if (k !== introAt) { introAt = k; voice.play(lineAt('intro', k).file); } return S.intro(g, since, { s: lineAt('intro', k).text, t: since - k * 4.3 }, voice.talking()); }
-  if (ph === 'teach') { S.teach(g, t, n, left); S.crew(g, t, n, 268, (p) => { const i = pads.inputs[p.pid]; return !p.bot && i && (i.hold || i.taps !== (p._t ?? i.taps)) ? (n.trap.control === 'hold' ? 'run' : 'push') : 'stand'; }); for (const p of n.players.values()) { const i = pads.inputs[p.pid]; if (i && (!p._at || now - p._at > 160)) { p._t = i.taps; p._at = now; } } R(g, '#0c0a14', 220, 294, 200, 8); R(g, '#62f0e0', 221, 295, 198 * Math.max(0, left / 10), 6); }
+  if (ph === 'teach') { S.teach(g, t, n, left); S.practice(g, t, n, pads.inputs, now); R(g, '#0c0a14', 220, 294, 200, 8); R(g, '#62f0e0', 221, 295, 198 * Math.max(0, left / 10), 6); }
   else if (ph === 'count') { preview ||= n.trap.create({ pids: S.rows(n).map((p) => p.pid), rng: Math.random, twist: n.twist?.id }); DRAW[n.trap.id](g, preview, who, t); S.count(g, since); const c = Math.floor(since); if (c !== lastCount) { lastCount = c; sfx('count'); } }
   else if (ph === 'play' || ph === 'after') { if (ph === 'after') n.run.late = since; DRAW[n.trap.id](g, n.run, who, t); if (ph === 'play' && since < 0.6) { S.count(g, 9); if (lastCount !== 99) { lastCount = 99; sfx('go'); } } if (ph === 'play' && n.run.t > LIMIT - 15) text(g, String(Math.ceil(LIMIT - n.run.t)), 320, 4, '#ffd23f', 0.5); }
   else if (ph === 'results') S.results(g, since, n);

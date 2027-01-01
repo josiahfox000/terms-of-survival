@@ -2,7 +2,7 @@
 import { R, disc, grad, line, text, big, art, tw } from './gfx.js';
 import { person, drawPerson, tag, poppy, caption } from './people.js';
 import { FAMILY, byId } from '../core/family.js';
-import { trapById } from '../core/traps/index.js';
+import { arrow } from './traps/human.js';
 import { TRAIL } from '../core/trail.js';
 const MINT = ['#eafffb', '#62f0e0', '#1fa89a', '#0c5a58'], rand = (i) => { const v = Math.sin(i * 127.1 + 311.7) * 43758.5; return v - Math.floor(v); };
 export const faces = {};
@@ -53,6 +53,17 @@ export function teach(g, t, n, left) {
   const W = n.twist || { name: '', tip: T.tip }; text(g, `TRAP ${n.round + 1} OF ${n.rounds}${n.double ? ' - COUNTS DOUBLE!' : ''}`, 320, 12, n.double ? '#ffb0a8' : '#9fe8de', 0.5); big(g, T.name, 320, 24, 4); big(g, W.name, 320, 68, 2, ['#fff', '#ffb0a8', '#ff4b3e']);
   R(g, '#0c0a14', 60, 98, 520, 62); R(g, '#62f0e0', 61, 99, 518, 60); R(g, '#171425', 63, 101, 514, 56); big(g, T.verb, 320, 108, 2, ['#fff', '#d8fff8', '#62f0e0']); text(g, W.tip, 320, 136, '#fff', 0.5);
   text(g, 'TRY IT ON YOUR PHONE', 320, 174, '#9fe8de', 0.5);
+}
+// Everybody trying the controls while the rules are up
+const tried = new Map();
+export function practice(g, t, n, inputs, now) {
+  const S = rows(n), w = Math.min(84, 600 / S.length), c = n.trap.control;
+  S.forEach((p, i) => {
+    const x = 320 + (i - (S.length - 1) / 2) * w, y = 268, v = inputs[p.pid] || {}, m = tried.get(p.pid) || { taps: v.taps, swipes: v.swipes, shots: v.shots, at: 0 };
+    for (const k of ['taps', 'swipes', 'shots']) if (v[k] !== m[k]) { m[k] = v[k]; m.at = now; m.k = k; } tried.set(p.pid, m); const ago = (now - m.at) / 1000, tilt = c === 'tilt' ? v.tilt || 0 : 0; let pose = 'stand', up = 0;
+    if (!p.bot) { if (c === 'hold' && v.hold) pose = 'run'; if (c === 'mash' && ago < 0.16) pose = 'push'; if (c === 'tap' && ago < 0.45) { pose = 'jump'; up = Math.sin((ago / 0.45) * Math.PI) * 24; } if (c === 'tilt' && Math.abs(tilt) > 0.1) pose = 'run'; if (c === 'swipe' && ago < 0.5) { pose = 'cheer'; arrow(g, x, y - 84, v.dir, 9, '#ffd23f'); } if (c === 'aim' && v.hold) { const l = Math.hypot(v.ax, v.ay) || 1; for (let k = 1; k < 8; k++) R(g, byId[p.who].color, x - (v.ax / l) * k * 7 - 1, y - 46 - (v.ay / l) * k * 7 - 1, 3, 3); } }
+    drawPerson(g, p.who, x + tilt * w * 0.28, y - up, pose, t + i * 0.1); tag(g, p.who, x, y + 5);
+  });
 }
 export function rows(n) { return [...n.players.values()].filter((p) => p.seat); }
 export function crew(g, t, n, y, poseOf) { const S = rows(n), w = Math.min(84, 600 / S.length); S.forEach((p, i) => { const x = 320 + (i - (S.length - 1) / 2) * w; drawPerson(g, p.who, x, y, poseOf(p), t + i * 0.1); tag(g, p.who, x, y + 5); }); }

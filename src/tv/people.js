@@ -1,7 +1,7 @@
 // Puts the little people on the canvas, and kills them.
 import { renderPerson, W, H, OX, OY } from './sprite.js';
 import { byId } from '../core/family.js';
-import { mk, text, R, disc } from './gfx.js';
+import { mk, text, tw, R, disc, line } from './gfx.js';
 const cache = new Map();
 const FPS = { stand: 4, run: 16, freeze: 1, jump: 1, push: 12, lean: 8, scared: 20, cheer: 12, carried: 14 };
 export function person(id, pose, t) {
@@ -48,7 +48,44 @@ const DEATHS = {
     if (t < 0.7) for (let i = 0; i < 10; i++) { const d = ease(t / 0.7) * (14 + rand(i) * 26), s = i % 2 ? 1 : -1; g.globalAlpha = 1 - t / 0.7; disc(g, '#cfc6b4', x + s * (14 + d), y - 2 - rand(i, 2) * 10 * t, 3); g.globalAlpha = 1; }
     if (t > 0.5) for (let i = 0; i < 3; i++) { const a = t * 5 + i * 2.1; R(g, '#ffe14a', x + Math.cos(a) * 15 - 1, y - 17 + Math.sin(a) * 4, 3, 3); }
   },
+  // packed: flaps close, tape, and a label with your name on it
+  boxed(g, id, x, y, t) {
+    const up = ease(t / 0.3), w = 46, h = 40, hop = t > 0.3 && t < 0.6 ? Math.sin((t - 0.3) * 10.5) * 7 : 0, by = y - hop;
+    if (t < 0.35) drawPerson(g, id, x, y, 'scared', t, { sy: 1 - up * 0.45 });
+    const H_ = h * up; R(g, '#3a2413', x - w / 2 - 1, by - H_ - 1, w + 2, H_ + 2); R(g, '#b98548', x - w / 2, by - H_, w, H_); R(g, '#d6a464', x - w / 2, by - H_, w, Math.min(4, H_)); R(g, '#9a6a36', x + w / 2 - 6, by - H_, 6, H_);
+    if (t > 0.4) { R(g, '#e8d9a8', x - 4, by - h, 8, h); R(g, '#62f0e0', x - 17, by - 14, 3, 4); R(g, '#62f0e0', x - 9, by - 14, 3, 4); R(g, '#62f0e0', x - 18, by - 6, 13, 2); }
+    if (t > 0.65) { const s = byId[id].name, q = Math.max(34, tw(s) + 8); R(g, '#12080f', x - q / 2 - 1, by - 33, q + 2, 15); R(g, '#fff', x - q / 2, by - 32, q, 13); text(g, s, Math.round(x), Math.round(by) - 29, '#1b1a28', 0.5, null); }
+  },
+  // zapped: you, then your skeleton, then a neat pile
+  skeleton(g, id, x, y, t) {
+    if (t < 0.3) { g.drawImage(solid(id, 'scared', '#1b2a6a'), x - OX, y - OY); return bones(g, x, y, 0, '#dffcff'); }
+    const k = Math.max(0, Math.min(1, (t - 0.85) / 0.35)); bones(g, x + (t < 0.85 ? Math.round(Math.sin(t * 20)) : 0), y, k * k, '#f2efe4');
+    if (t < 1.2) for (let i = 0; i < 6; i++) { const a = i * 1.05 + Math.floor(t * 6); R(g, '#9df4ff', x + Math.cos(a) * 20, y - 30 + Math.sin(a) * 26, 2, 2); }
+    if (t > 1.1) for (let i = 0; i < 3; i++) { g.globalAlpha = 0.5; disc(g, '#8b8993', x - 8 + i * 8, y - 16 - ((t * 9 + i * 5) % 16), 2); g.globalAlpha = 1; }
+  },
+  // the trapdoor is a spring, and the ceiling is optional
+  launched(g, id, x, y, t) {
+    const h = t * 330 - t * t * 20; if (h > 380) { const s = Math.max(0, 1 - Math.abs(t - 1.25) * 5); if (s > 0) { R(g, '#fff', x - 7 * s, 22, 14 * s + 1, 1); R(g, '#fff', x, 22 - 7 * s, 1, 14 * s + 1); } return; }
+    g.save(); g.translate(x, y - 34 - h); g.rotate(t * 9); drawPerson(g, id, 0, 34, 'carried', t, { shadow: false }); g.restore();
+    for (let i = 0; i < 7; i++) { g.globalAlpha = Math.max(0, 0.7 - t); disc(g, '#d8d4e4', x - 16 + i * 5.5, y - rand(i) * 30 * t - 3, 4); g.globalAlpha = 1; }
+  },
+  // grabbed: up, up and away
+  droned(g, id, x, y, t) {
+    const h = t < 0.3 ? 0 : ((t - 0.3) ** 1.7) * 210, sx = Math.round(Math.sin(t * 7) * 6), yy = y - h; if (yy < -20) return;
+    drawPerson(g, id, x + sx, yy, 'carried', t, { shadow: h < 4 }); for (const s of [-1, 1]) line(g, '#1b1a28', x + sx + s * 12, yy - 74, x + sx + s * 9, yy - 62, 2); drone(g, x + sx, yy - 80, byId[id].color, t, 1.3);
+  },
 };
+function bones(g, x, y, k, c) {
+  const B = (px, py, w, h, i) => { const dx = (rand(i) - 0.5) * 22 * k, yy = py * (1 - k) - (2 + rand(i, 2) * 6) * k; R(g, '#12080f', x + px + dx - 1, y + yy - 1, w + 2, h + 2); R(g, c, x + px + dx, y + yy, w, h); };
+  B(-7, -5, 3, 5, 1); B(4, -5, 3, 5, 2); B(-7, -12, 3, 6, 3); B(4, -12, 3, 6, 4); B(-6, -15, 12, 3, 5);
+  for (let i = 0; i < 3; i++) B(-8 + i, -20 - i * 4, 16 - i * 2, 2, 6 + i); B(-1, -27, 2, 12, 9); B(-17, -28, 9, 2, 10); B(8, -28, 9, 2, 11);
+  const sy = Math.round(-46 * (1 - k) - 15 * k); R(g, '#12080f', x - 13, y + sy - 11, 26, 24); R(g, c, x - 12, y + sy - 10, 24, 17); R(g, c, x - 7, y + sy + 7, 14, 5); for (const s of [-8, 3]) R(g, '#12080f', x + s, y + sy - 4, 5, 6); R(g, '#12080f', x - 1, y + sy + 3, 2, 2); for (const s of [-4, 0, 4]) R(g, '#12080f', x + s, y + sy + 8, 1, 4);
+}
+export function drone(g, x, y, col, t, k = 1) {
+  x = Math.round(x); y = Math.round(y); const w = Math.round(13 * k), b = Math.round(7 * k), f = Math.floor(t * 20) % 2;
+  R(g, '#12080f', x - w - 1, y - b - 1, w * 2 + 3, 3); for (const s of [-1, 1]) { g.globalAlpha = 0.55; R(g, '#e8f6ff', x + s * w - (f ? 9 : 5), y - b - 3, f ? 18 : 10, 2); g.globalAlpha = 1; R(g, '#12080f', x + s * w - 1, y - b - 3, 3, 6); }
+  disc(g, '#12080f', x, y, b + 2, b); disc(g, col, x, y, b + 1, b - 1); disc(g, '#1b1a28', x, y + 1, b - 2, b - 3); R(g, '#ff6a5a', x - 3, y - 1, 2, 2); R(g, '#ff6a5a', x + 2, y - 1, 2, 2); R(g, '#ff6a5a', x - 2, y + 3, 5, 1);
+}
 export const drawDeath = (g, kind, id, x, y, t) => DEATHS[kind](g, id, Math.round(x), Math.round(y), Math.max(0, t));
 // Poppy: a round smart speaker with a glowing smile. mood: nice | eye | off
 export function poppy(g, x, y, r, t, { mood = 'nice', talk = false } = {}) {
@@ -68,3 +105,5 @@ export function caption(g, s, t, y = 334, talk = false) {
   poppy(g, x + 14, y + 4, 9, t, { talk: talk || on.length < s.length });
   text(g, on, x + 32, y, '#e9fffb', 0, null);
 }
+// Two chances, shown as two little bars
+export const chances = (g, a, x, y) => { for (let k = 0; k < 2; k++) R(g, a.alive && a.strikes + k < 2 ? '#ff6a6a' : '#3a2a34', Math.round(x) - 6 + k * 7, Math.round(y), 5, 3); };

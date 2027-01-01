@@ -10,7 +10,7 @@ test('join, play both traps, sabotage, finish, play again', { timeout: 120000 },
     const until = (ph) => tv.waitForFunction((x) => window.__ts.n.phase === x, ph, { timeout: 70000 });
     const phones = []; for (const [i, who] of ['josiah', 'chloe', 'hutch'].entries()) { const p = await s.page('phone' + i, { width: 390, height: 844 }, url); phones.push(p); await p.click(`.card[data-id=${who}]`); await p.waitForSelector(`.card.mine[data-id=${who}]`); }
     await phones[0].click('#more'); await tv.waitForFunction(() => window.__ts.n.players.size === 4); await shot(phones[0], 'phone-pick'); await shot(tv, 'lobby');
-    for (const p of phones) await p.click('#ready'); await until('intro'); await tv.evaluate(() => { const n = window.__ts.n; n.order.length = n.rounds = 2; }); await tv.waitForTimeout(6500); await shot(tv, 'intro');
+    for (const p of phones) await p.click('#ready'); await until('intro'); await tv.evaluate(() => { const n = window.__ts.n; n.order = ['smile', 'trash'].map((id) => window.__ts.traps.find((t) => t.id === id)); n.rounds = 2; }); await tv.waitForTimeout(6500); await shot(tv, 'intro');
     let pics = true;
     for (let round = 0; round < 2; round++) {
       if (!round) await tv.keyboard.press(' '); await until('teach'); await phones[0].waitForSelector('#s-pad:not([hidden])'); await shot(phones[0], 'phone-pad' + round); await shot(tv, 'teach' + round); await tv.keyboard.press(' '); await until('play');
