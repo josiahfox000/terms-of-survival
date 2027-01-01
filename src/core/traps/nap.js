@@ -1,7 +1,7 @@
 // Nighty Night. A grumpy old robot on a hospital stretcher, and everybody takes turns with a giant hot dog.
 // The meter swings from a love tap to a wallop. Whoever lands the whack that finally puts him to sleep wins. Nobody sees the exact number.
 import { baseRun, LIMIT } from './base.js';
-export const PHASES = 4, SOFT = 3, HARD = 30, WALK = 0.8, TURN = 4.5, HIT = 0.28, REST = 1.1, SNORE = 1.2;
+export const PHASES = 4, SOFT = 3, HARD = 30, WALK = 0.5, TURN = 4.5, HIT = 0.28, REST = 0.7, SNORE = 1.2;
 export default {
   id: 'nap', name: 'NIGHTY NIGHT', verb: 'TAP TO WHACK', control: 'tap', death: 'snored',
   twists: [
@@ -13,7 +13,7 @@ export default {
   create({ pids, rng, lag = 0, twist = 'plain' }) {
     const run = baseRun(pids, 'snored', () => ({ hot: false, hits: 0, last: null })), order = [...pids]; for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
     // more people, more stubborn: everyone should get a couple of turns
-    Object.assign(run, { twist, order, turn: -1, who: null, state: 'rest', from: 0, next: 1.2, sleepy: 0, full: 62 + 21 * pids.length, hit: null, winner: null, size: 1, laps: 0 });
+    Object.assign(run, { twist, order, turn: -1, who: null, state: 'rest', from: 0, next: 1.2, sleepy: 0, full: (108 + 17 * pids.length) * (0.8 + 0.4 * rng()), hit: null, winner: null, size: 1, laps: 0 });
     run.phase = () => Math.min(PHASES - 1, Math.floor((run.sleepy / run.full) * PHASES)); // 0 wide awake ... 3 nearly gone
     // 0 is all the way left (love tap), 1 is all the way right (wallop)
     run.meter = (t = run.t) => { const k = Math.max(0, t - run.from), sp = (twist === 'espresso' ? 5.6 : 2.7) + Math.min(2, run.turn * 0.12); return 0.5 - 0.5 * Math.cos(k * sp); };
@@ -32,7 +32,7 @@ export default {
     };
     // one winner takes the big prize. Everybody else just had a nice visit.
     run.ranking = () => { const w = run.winner || order[0], rest = pids.filter((p) => p !== w); return rest.length ? [[w], rest] : [[w]]; };
-    run.gains = () => Object.fromEntries(pids.map((p) => [p, p === run.ranking()[0][0] ? 5 : 2]));
+    run.gains = () => Object.fromEntries(pids.map((p) => [p, p === run.ranking()[0][0] ? 8 : 3]));
     return run;
   },
   bot(run, pid, rng) {

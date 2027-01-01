@@ -1,6 +1,6 @@
 // Little made-up noises. The music is in music.js and Poppy's voice is in voice.js.
 let ac, out, muted = false;
-export const unlock = () => { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume?.(); if (!out) { out = ac.createGain(); out.gain.value = 0.5; out.connect(ac.destination); } };
+export const unlock = () => { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume?.(); if (!out) { out = ac.createGain(); out.gain.value = muted ? 0 : 0.5; out.connect(ac.destination); } };
 export const audio = () => (ac ? { ac, out } : null);
 export const mute = () => { muted = !muted; if (out) out.gain.value = muted ? 0 : 0.5; return muted; };
 const tone = (f0, f1, d, type = 'square', v = 0.15, at = 0) => { if (!ac) return; const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(Math.max(20, f1), t + d); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + d); o.connect(g).connect(out); o.start(t); o.stop(t + d); };
@@ -26,4 +26,5 @@ const S = {
   flunked: () => { noise(0.25, 300, 1, 0.33); tone(110, 50, 0.25, 'sine', 0.6, 0.33); tone(233, 220, 0.5, 'sawtooth', 0.12, 0.6); }, gassed: () => { tone(120, 300, 0.75, 'sine', 0.25); tone(700, 200, 0.9, 'sawtooth', 0.13, 0.8); noise(0.8, 900, 0.3, 0.8); }, recalled: () => { tone(160, 900, 0.3, 'triangle', 0.3); tone(900, 2000, 0.7, 'sine', 0.15, 0.2); },
   talk: () => tone(780 + Math.random() * 300, 900, 0.05, 'sine', 0.1), win: () => [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, f, 0.22, 'square', 0.14, i * 0.14)), step: () => tone(300, 380, 0.06, 'square', 0.08),
 };
-export const sfx = (k) => S[k]?.();
+const last = {}; // the same noise twice in one frame is just a louder, crunchier noise
+export const sfx = (k) => { if (!ac || ac.currentTime - (last[k] ?? -1) < 0.05) return; last[k] = ac.currentTime; S[k]?.(); };

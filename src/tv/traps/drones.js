@@ -24,6 +24,6 @@ export function draw(g, run, who, clock) {
     tag(g, id, a.x, Y + 6); chances(g, a, a.x, Y + 16);
   }
   for (const s of run.shots) { const c = byId[who(s.p)].color; disc(g, '#12080f', s.x, s.y, 5); disc(g, c, s.x, s.y, 4); R(g, '#fff', s.x - 1, s.y - 1, 1, 1); }
-  for (const p of pids) for (const d of run.actors[p].alive ? run.actors[p].drones : []) if (d.k > 0) { const k = 1.25 + d.k * 0.55; drone(g, d.x, d.y, byId[who(p)].color, clock + d.ph, k); if (d.k > 0.8 && Math.floor(clock * 5) % 2) text(g, '!', d.x, d.y - 26, '#ff6a5a', 0.5); }
+  for (const p of pids) for (const d of run.actors[p].alive ? run.actors[p].drones : []) if (d.k > 0) { const k = 1.25 + d.k * 0.55; drone(g, d.x, d.y, byId[who(p)].color, clock + d.ph, k); tag(g, who(p), d.x, d.y + 7 * k + 4); if (d.k > 0.8 && Math.floor(clock * 5) % 2) text(g, '!', d.x, d.y - 26, '#ff6a5a', 0.5); }
   for (const q of pops) { const t = clock - (q.at ??= clock); if (t > 0.45) continue; for (let i = 0; i < 10; i++) { const a = i * 0.63; R(g, i % 2 ? '#ffe14a' : byId[who(q.pid)].color, q.x + Math.cos(a) * t * 70, q.y + Math.sin(a) * t * 70 + t * t * 60, 3, 3); } }
 }

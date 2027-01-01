@@ -25,10 +25,10 @@ for (const T of TRAPS) for (const w of T.twists) test(`${T.id} ${w.id}: robots a
 });
 const watching = (lag) => { const r = smile.create({ pids: ['a', 'b'], rng: seeded(3), lag }); while (r.eye.s !== 'watch') r.step(DT, {}); return r; };
 const holdFor = (r, s) => { while (r.t - r.eye.from < s) r.step(DT, { a: { hold: 1 } }); };
-test('Smile!: a third of a second to stop, plus the TV delay', () => {
-  let r = watching(0); holdFor(r, 0.3); r.step(DT, {}); assert.equal(r.actors.a.strikes, 0);
-  r = watching(0); holdFor(r, 0.4); assert.equal(r.actors.a.strikes, 1);
-  r = watching(0.2); holdFor(r, 0.5); assert.equal(r.actors.a.strikes, 0);
+test('Smile!: half a second to stop, plus the TV delay', () => {
+  let r = watching(0); holdFor(r, 0.45); r.step(DT, {}); assert.equal(r.actors.a.strikes, 0);
+  r = watching(0); holdFor(r, 0.56); assert.equal(r.actors.a.strikes, 1);
+  r = watching(0.2); holdFor(r, 0.65); assert.equal(r.actors.a.strikes, 0);
 });
 test('Smile!: a fake turn never kills', () => {
   const r = smile.create({ pids: ['a', 'b'], rng: seeded(11) }); let fakes = 0;

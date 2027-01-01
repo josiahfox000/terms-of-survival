@@ -28,6 +28,6 @@ test('join, play both traps, sabotage, finish, play again', { timeout: 120000 },
     await tv.waitForFunction(() => ['ending', 'mashoff'].includes(window.__ts.n.phase), null, { timeout: 20000 }); if ((await phase()) === 'mashoff') await shot(tv, 'mash'); await until('ending'); await tv.waitForTimeout(3300); await shot(tv, 'ending'); await shot(phones[0], 'phone-end');
     await phones[0].click('#again'); await until('lobby'); assert.equal(await tv.evaluate(() => window.__ts.n.players.size), 4); assert.deepEqual(s.errs, []);
     const sang = await tv.evaluate(() => window.__sang); for (const k of ['lobby', 'tiptoe', 'hurry', 'trail', 'win']) assert.ok(sang.includes(k), `never heard ${k}: ${sang}`);
-    const said = await tv.evaluate(() => window.__said); for (const k of ['intro-0', 'intro-1', 'double-0', /^smile-/, /^trash-/, /^zap-\d-/, /^(ash|pancake)-\d-/, /^ending-\d-/]) assert.ok(said.some((f) => (k.test ? k.test(f) : k === f)), `Poppy never said ${k}: ${said}`);
+    const said = await tv.evaluate(() => window.__said); for (const k of ['intro-0', 'intro-1', /^double-\d/, /^smile-/, /^trash-/, /^zap-\d-/, /^(ash|pancake)-\d-/, /^ending-\d-/]) assert.ok(said.some((f) => (k.test ? k.test(f) : k === f)), `Poppy never said ${k}: ${said}`);
   } finally { await s.close(); }
 });

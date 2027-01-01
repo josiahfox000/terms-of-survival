@@ -6,7 +6,7 @@ export const mid = (lane) => (lane + 0.5) * W;
 export default {
   id: 'bombs', name: 'INCOMING!', verb: 'TILT TO WALK', control: 'tilt', death: 'bombed',
   twists: [
-    { id: 'plain', name: 'FIREWORKS SHOW', tip: 'REMEMBER WHERE THE BOMBS GO UP. STAND IN THE GAPS.' },
+    { id: 'plain', name: 'FIREWORKS SHOW', tip: 'YOUR FEET ARE STUCK UNTIL THEY ALL GO UP. SOON THERE ARE MORE PATTERNS.' },
     { id: 'double', name: 'DOUBLE FEATURE', tip: 'TWO PATTERNS GO UP. THEY LAND IN THE SAME ORDER.' },
     { id: 'mirror', name: 'MIRROR IMAGE', tip: 'THEY LAND FLIPPED! LEFT IS RIGHT AND RIGHT IS LEFT.' },
     { id: 'ripple', name: 'ONE AT A TIME', tip: 'THEY GO UP ONE BY ONE, IN A RANDOM ORDER. KEEP TRACK.' },
@@ -19,10 +19,10 @@ export default {
     run.wait = () => Math.max(1.5, 2.8 - run.wave * 0.13); // the "remember it" pause
     run.step = (dt, inputs) => {
       run.t += dt;
-      for (const p of run.living()) { const a = run.actors[p]; a.tilt = clamp(inputs[p]?.tilt || 0); a.x = Math.max(1, Math.min(99, a.x + a.tilt * WALK * dt)); }
+      for (const p of run.living()) { const a = run.actors[p]; a.tilt = run.state === 'show' ? 0 : clamp(inputs[p]?.tilt || 0); /* feet stuck while they go up, or nobody has to remember anything */ a.x = Math.max(1, Math.min(99, a.x + a.tilt * WALK * dt)); }
       if (run.t >= run.next) {
         if (run.state === 'rest') {
-          run.wave++; run.shows = []; queue = []; let at = run.t; for (let k = 0; k < (twist === 'double' ? 2 : 1); k++) {
+          run.wave++; run.shows = []; queue = []; let at = run.t; for (let k = 0; k < Math.min(3, (twist === 'double' ? 2 : 1) + Math.floor((run.wave - 1) / 2)); k++) {
             const up = pattern(), order = twist === 'ripple' ? [...up].sort(() => rng() - 0.5) : up, gap = twist === 'ripple' ? 0.2 : 0.03;
             run.shows.push({ n: k, bombs: order.map((lane, i) => ({ lane, at: at + i * gap })) }); queue.push(twist === 'mirror' ? up.map((l) => LANES - 1 - l) : up); at += RISE + order.length * gap;
           }

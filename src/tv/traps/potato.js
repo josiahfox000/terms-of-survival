@@ -24,7 +24,7 @@ export function draw(g, run, who, clock) {
   for (const { p, a, x, y } of P) { tag(g, who(p), x, y + 26); if (a.alive) chances(g, a, x, y + 36); }
   for (const c of run.cells) {
     if (c.at !== null) {
-      const o = run.pos(c.at), a = run.actors[c.at], Y = o.y - 52; battery(g, o.x + Math.sin(clock * 30) * hot(c) * 2, Y, hot(c), clock); if (run.twist === 'sticky' && run.t - c.got < 1.1) text(g, 'STUCK!', o.x, Y - 38, '#ffd23f', 0.5);
+      const o = run.pos(c.at), a = run.actors[c.at], Y = o.y - 52; battery(g, o.x + Math.sin(clock * 30) * hot(c) * 2, Y, hot(c), clock);
       if (a.aim) { const to = run.target(c.at, a.ax, a.ay, c), q = to && run.pos(to); if (q) { const col = byId[who(c.at)].color, n = Math.hypot(q.x - o.x, q.y - o.y); for (let d = 26; d < n - 20; d += 12) R(g, col, o.x + ((q.x - o.x) * d) / n - 2, o.y - 10 + ((q.y - o.y) * d) / n - 2, 4, 4); } }
     } else { const k = Math.max(0, Math.min(1, 1 - (c.lands - run.t) / 0.5)), a = run.pos(c.from), b = run.pos(c.to); battery(g, a.x + (b.x - a.x) * k, a.y - 52 + (b.y - a.y) * k - Math.sin(k * Math.PI) * 46, hot(c), clock); }
   }

@@ -1,5 +1,5 @@
 // The trail to the bunker: who moves how far, and what sabotage does to them.
-export const TRAIL = 40, FIRST = 5, LAST = 1, SABS = 2, SAB_BACK = 2, SAB_MAX = 4, CAP = 10;
+export const TRAIL = 60, FIRST = 8, LAST = 2, SABS = 3, SAB_BACK = 3, SAB_MAX = 6, CAP = 10;
 // ranking: groups of pids, best first; a group is a tie and shares its best spot
 export function stepsFor(ranking, double = false) {
   const n = ranking.flat().length, out = {};

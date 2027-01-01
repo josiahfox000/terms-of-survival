@@ -30,7 +30,7 @@ function eye(g, run, t) {
 }
 export function draw(g, run, who, clock) {
   g.drawImage(room(), 0, 0);
-  const pids = Object.keys(run.actors), n = pids.length, gap = Math.min(36, 222 / n), y0 = 352 - gap * (n - 1) - (n < 5 ? 40 : 6), watch = run.eye.s === 'watch', hot = watch && run.t - run.eye.from > GRACE, flip = run.twist === 'opposite', belt = run.twist === 'belt';
+  const pids = Object.keys(run.actors), n = pids.length, gap = Math.min(36, 204 / n), y0 = 352 - gap * (n - 1) - (n < 5 ? 40 : 24), watch = run.eye.s === 'watch', hot = watch && run.t - run.eye.from > GRACE, flip = run.twist === 'opposite', belt = run.twist === 'belt';
   if (run.twist === 'mopped') for (let i = 0; i < 26; i++) { const x = (i * 137) % 560, y = 124 + ((i * 61) % 226); g.globalAlpha = 0.4; const w = 34 + (i % 4) * 14; R(g, '#7fb8e8', x, y, w, 5); R(g, '#7fb8e8', x + 5, y - 2, w - 10, 9); R(g, '#f0faff', x + 8, y, 14, 1); g.globalAlpha = 1; }
   if (belt) for (let y = 118; y < 360; y += 22) for (let x = 0; x < 600; x += 40) { const k = (((x - clock * 42) % 600) + 600) % 600 - 20; if (k < DOOR - 14) { g.globalAlpha = 0.35; for (let j = 0; j < 5; j++) { R(g, '#ffd23f', k + j, y + 5 - j, 3, 1); R(g, '#ffd23f', k + j, y + 5 + j, 3, 1); } g.globalAlpha = 1; } }
   const lean = n > 4 ? 15 : 10, off = (i) => (n - 1 - i) * lean, full = X1 - X0 - off(0), at = {}; pids.forEach((p, i) => (at[p] = i));

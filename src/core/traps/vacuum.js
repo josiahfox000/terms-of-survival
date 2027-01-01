@@ -1,12 +1,12 @@
 // Robo Vac. Everyone stands in a ring, and the arm comes around. Jump it. One zap is a warning, two is a skeleton.
 import { baseRun } from './base.js';
-export const AIR = 0.5, LATE = 0.1, WARN = 0.9, PAUSE = 0.5, TAU = Math.PI * 2, SECOND = 25;
+export const AIR = 0.5, LATE = 0.1, WARN = 0.9, PAUSE = 0.5, TAU = Math.PI * 2, SECOND = 25, REST = 0.25;
 const wrap = (a) => ((((a + Math.PI) % TAU) + TAU) % TAU) - Math.PI;
 export default {
   id: 'vacuum', name: 'ROBO VAC', verb: 'TAP TO JUMP', control: 'tap', death: 'skeleton',
   twists: [
     { id: 'plain', name: 'DEEP CLEAN', tip: 'JUMP THE ARM. IT SPEEDS UP, AND BEEPS BEFORE IT TURNS AROUND.' },
-    { id: 'double', name: 'BOTH ARMS', tip: 'IT HAS TWO ARMS FROM THE START. KEEP HOPPING.' },
+    { id: 'double', name: 'BOTH ARMS', tip: 'IT HAS TWO ARMS FROM THE START. MASHING WILL NOT SAVE YOU.' },
     { id: 'battery', name: 'LOW BATTERY', tip: 'IT SLOWS DOWN, THEN LURCHES. WATCH THE ARM, NOT THE BEAT.' },
     { id: 'high', name: 'MIND YOUR HEAD', tip: 'BLUE ARM: JUMP IT. RED ARM: STAY DOWN!' },
     { id: 'nervous', name: 'FORGOT SOMETHING', tip: 'IT TURNS AROUND CONSTANTLY. LISTEN FOR THE BEEP.' },
@@ -17,7 +17,7 @@ export default {
     // the arm starts halfway between two people, so nobody is hit first by surprise
     Object.assign(run, { twist, arm: Math.PI / 2 - (pids.length > 4 ? Math.PI / pids.length : 0), dir: rng() < 0.5 ? -1 : 1, arms: twist === 'double' ? 2 : 1, turn: 4 + gap(), rung: false, off: 2, high: false, swap: 6 + rng() * 2, swapped: false });
     run.speed = () => { // radians a second
-      const s = TAU / (twist === 'double' ? Math.max(1.05, 3.6 - run.t * 0.055) : run.arms > 1 ? Math.max(1, 2.3 - (run.t - SECOND) * 0.055) : Math.max(twist === 'high' ? 0.95 : 1.3, 2.7 - run.t * 0.05));
+      const s = TAU / (twist === 'double' ? Math.max(1.6, 3.6 - run.t * 0.055) : run.arms > 1 ? Math.max(1.6, 2.3 - (run.t - SECOND) * 0.055) : Math.max(twist === 'high' ? 0.95 : 1.3, 2.7 - run.t * 0.05));
       return s * (twist === 'battery' ? 1.12 + 0.5 * Math.sin(run.t * 1.9) + 0.15 * Math.sin(run.t * 4.3) : 1);
     };
     run.inAir = (p) => run.t - run.actors[p].up < AIR;
@@ -33,7 +33,8 @@ export default {
       for (const p of pids) {
         const a = run.actors[p]; if (!a.alive) continue;
         const tap = (inputs[p]?.taps || 0) > 0;
-        if (tap && !run.inAir(p)) { a.up = run.t; if (a.owed !== null) a.owed = null; }
+        if (tap && run.t - a.up >= AIR + REST) { // a breath between jumps, so mashing isn't a plan
+          a.up = run.t; if (a.owed !== null) a.owed = null; }
         if (a.owed !== null && run.t - a.owed > LATE + lag) zap(p);
         if (!on) continue;
         for (let k = 0; k < run.arms; k++) {

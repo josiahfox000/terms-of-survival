@@ -10,7 +10,7 @@ export default {
   twists: [
     { id: 'plain', name: 'STALE AIR', tip: 'PUNCH WHOEVER HAS THE MASK. KEEP IT ON TO SCORE FASTER AND FASTER.' },
     { id: 'helium', name: 'HELIUM LEAK', tip: 'THE GAS MAKES YOU FLOATY. JUMP WAY HIGHER.' },
-    { id: 'pair', name: 'BUY ONE GET ONE', tip: 'THERE ARE TWO MASKS. YOU CAN ONLY WEAR ONE.' },
+    { id: 'pair', min: 4, name: 'BUY ONE GET ONE', tip: 'THERE ARE TWO MASKS. YOU CAN ONLY WEAR ONE.' },
     { id: 'slippery', name: 'ONE SIZE FITS NONE', tip: 'THE MASK POPS OFF IF YOU WEAR IT TOO LONG.' },
   ],
   create({ pids, rng, twist = 'plain' }) {

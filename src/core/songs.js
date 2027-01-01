@@ -30,7 +30,7 @@ export const BARS = 16, STEPS = BARS * 16; // verse, verse an octave fuller, cho
 // What plays now? null is silence. Smile! is musical statues: it stops dead whenever moving would get you zapped.
 export function pick(n, title) {
   if (title) return null; const ph = n.phase;
-  if (ph === 'ending') return { song: 'win' }; if (ph === 'mashoff') return { song: 'race' }; if (ph === 'sabotage' || ph === 'sabshow') return { song: 'tiptoe' };
+  if (ph === 'ending') return { song: 'win' }; if (ph === 'mashoff' || ph === 'sprint') return { song: 'race' }; if (ph === 'sabotage' || ph === 'sabshow') return { song: 'tiptoe' };
   if (['teach', 'count', 'play'].includes(ph) && n.trap) { const r = ph === 'play' ? n.run : null, end = r && !r.over && (r.left !== undefined ? r.left < 10 : r.living().length === 2 && Object.keys(r.actors).length > 2); return { song: TRAP_SONG[n.trap.id], low: ph !== 'play', fast: !!end, stop: !!r && ((n.trap.id === 'smile' && r.eye.s === 'watch') || r.state === 'asleep') }; }
   return ph === 'lobby' || ph === 'intro' ? { song: 'lobby', low: ph === 'intro' } : ph === 'after' ? null : { song: 'trail' };
 }

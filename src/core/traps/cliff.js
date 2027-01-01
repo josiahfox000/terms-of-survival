@@ -13,7 +13,7 @@ export default {
   ],
   create({ pids, rng, lag = 0, twist = 'plain' }) {
     const run = baseRun(pids, 'recalled', () => ({ x: 0, braked: 0, stop: 0, fell: 0, gap: null, pts: 0, last: 0, hot: false }));
-    Object.assign(run, { twist, drive: 0, state: 'ready', from: 0, next: READY, T: 5, sway: 0 }); const plan = () => { run.T = 6.2 - run.drive * 0.55 + rng() * 1.2; run.sway = twist === 'cruise' ? 0.55 + rng() * 0.25 : 0; run.beats = 1 + Math.floor(rng() * 2); }; plan();
+    Object.assign(run, { twist, drive: 0, state: 'ready', from: 0, next: READY, T: 5, sway: 0 }); const plan = () => { run.T = 6.2 - run.drive * 0.55 + rng() * 1.2; run.sway = twist === 'cruise' ? (rng() < 0.67 ? -1 : 1) * (0.55 + rng() * 0.25) : 0; run.beats = 1 + Math.floor(rng() * 2); }; plan();
     // where the cars are, s seconds into the drive
     run.pos = (s) => { const u = Math.max(0, s) / run.T, e = u ** 1.35; return EDGE * (run.sway ? u - (run.sway * Math.sin(u * 2 * Math.PI * run.beats)) / (2 * Math.PI * run.beats) : e); };
     run.slide = (s) => (twist === 'ice' ? (run.pos(s) - run.pos(s - 0.05)) * 20 * 0.3 : 0);

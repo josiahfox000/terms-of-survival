@@ -1,6 +1,6 @@
 // Smile! Hold to run while Poppy's eye looks away. Get caught once and it stings. Twice, and you're ash.
 import { baseRun, race, LIMIT } from './base.js';
-export const FAR = 100, SPEED = 4.3, GRACE = 1 / 3, SLIDE = 0.45, STUN = 1.5, BACK = 8;
+export const FAR = 100, SPEED = 4.3, GRACE = 0.5, SLIDE = 0.45, STUN = 1.5, BACK = 8;
 export default {
   id: 'smile', name: 'SMILE!', verb: 'HOLD TO RUN', control: 'hold', death: 'ash',
   twists: [
@@ -63,7 +63,7 @@ export default {
     const b = (run.bots[pid] ??= { eye: null, nerve: 0.5 + rng() * 0.5 });
     if (b.eye !== run.eye) {
       b.eye = run.eye;
-      b.react = 0.13 + rng() * 0.16 + (rng() < 0.13 ? 0.12 : 0);
+      b.react = 0.3 + rng() * 0.16 + (rng() < 0.13 ? 0.12 : 0);
       b.scared = rng() < b.nerve * 0.7;
       b.early = rng() < 0.3 ? 1.8 + rng() : 99;
     }

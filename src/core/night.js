@@ -2,11 +2,11 @@
 import { IDS, byId } from './family.js';
 import { stepsFor, applySabotage, leaders, mashWinner, TRAIL, SABS } from './trail.js';
 import { idle } from './traps/base.js';
-export const MAX = 8, MIN = 2, ROUNDS = 6;
+export const MAX = 8, MIN = 2, MOST = 14, NEAR = 0.8;
 // how long each part of the night lasts, in ms
-export const MS = { go: 3000, intro: 18000, teach: 10000, count: 3000, after: 2000, results: 5500, map: 4500, sabotage: 12000, sabhit: 2400, sabrest: 1000, mashwait: 3000, mash: 5000, forget: 20000, empty: 120000 };
+export const MS = { go: 3000, intro: 12500, teach: 10000, count: 3000, after: 2000, results: 5500, map: 4500, sabotage: 12000, sabhit: 2400, sabrest: 1000, nosab: 3000, sprint: 5000, mashwait: 3000, mash: 5000, forget: 120000, empty: 120000 };
 const STEP = 1 / 60, FAST = 6;
-export function createNight({ rng = Math.random, traps: every, lag = () => 0 }) {
+export function createNight({ rng = Math.random, traps: every, lag = () => 0, most = MOST, goal = TRAIL }) {
   let traps = every, said = {};
   const P = new Map();
   const n = { phase: 'lobby', players: P, round: -1, rounds: every.length, trap: null, run: null, double: false, twist: null, order: [], hits: [], gained: {}, place: {}, winner: null, mash: null, ev: [], since: 0, until: 0, startAt: 0, wantBots: 0, only: null };
@@ -15,14 +15,14 @@ export function createNight({ rng = Math.random, traps: every, lag = () => 0 }) 
   const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
   // Every trap has a few twists. Each comes up once before any repeats, even from one night to the next.
   const bag = {};
-  const twistFor = (t) => { if (!t.twists) return null; if (n.onlyTwist) return t.twists.find((x) => x.id === n.onlyTwist) || t.twists[0]; if (!bag[t.id]?.length) bag[t.id] = shuffle(t.twists); return bag[t.id].pop(); };
-  // Six rounds, never the same trap twice in a row. Traps come out of a bag too, so whatever tonight skips comes first next time.
-  let pool = [];
-  const plan = () => { const out = []; while (out.length < ROUNDS) { if (!pool.length) pool = shuffle(traps); let i = pool.findIndex((t) => !out.includes(t)); if (i < 0) i = pool.findIndex((t) => t !== out.at(-1)); if (i < 0) { if (traps.length === 1) i = 0; else { pool.push(...shuffle(traps)); continue; } } else if (out.includes(pool[i]) && traps.some((t) => !out.includes(t))) { pool.push(...shuffle(traps)); continue; } out.push(...pool.splice(i, 1)); } return shuffleApart(out); };
-  const shuffleApart = (a) => { for (let k = 0; k < 20; k++) { const s = shuffle(a); if (s.every((t, i) => !i || t !== s[i - 1])) return s; } return a; };
+  const twistFor = (t) => { if (!t.twists) return null; if (n.onlyTwist) return t.twists.find((x) => x.id === n.onlyTwist) || t.twists[0]; const ok = (x) => !x.min || seated().length >= x.min; if (!bag[t.id]?.some(ok)) bag[t.id] = shuffle(t.twists); const B = bag[t.id], i = B.findLastIndex(ok); return B.splice(i, 1)[0]; };
+  // A night is a race: trap after trap until somebody reaches the bunker, or every trap has been played.
+  // Whatever has been played least comes up first, so the ones tonight never got to open the next night.
+  const plays = {};
+  const plan = () => { const out = [], tonight = (t) => out.filter((x) => x === t).length; while (out.length < most) { const L = shuffle(traps).sort((a, b) => tonight(a) - tonight(b) || (plays[a.id] || 0) - (plays[b.id] || 0)); out.push(L.find((x) => x !== out.at(-1)) || L[0]); } return out; };
   let clock = 0, prev = null, base = {}, left = 0, botN = 0, picks = [], emptyAt = 0;
   const go = (phase, ms, now = clock) => { n.phase = phase; n.since = now; n.until = ms ? now + ms : 0; emit('phase', { phase }); };
-  const fresh = (pid, o) => ({ pid, who: null, bot: false, on: true, off: 0, ready: false, seat: false, step: 0, sabs: SABS, picked: false, ...o });
+  const fresh = (pid, o) => ({ pid, who: null, bot: false, on: true, off: 0, ready: false, seat: false, step: 0, sabs: SABS, picked: false, by: null, bet: null, ...o });
   // robots make room for people, and never share a character
   const fill = () => {
     const mine = people().filter((p) => p.who).map((p) => p.who), want = Math.min(n.wantBots, MAX - people().length);
@@ -48,8 +48,9 @@ export function createNight({ rng = Math.random, traps: every, lag = () => 0 }) 
       return;
     }
     if (!p) return;
-    if (m.t === 'pick' && IDS.includes(m.who) && !p.seat && !p.ready && !people().some((x) => x !== p && x.who === m.who)) {
+    if (m.t === 'pick' && IDS.includes(m.who) && !p.seat && !p.ready && !people().some((x) => x !== p && x.on && x.who === m.who)) {
       if (p.who === m.who) return;
+      if (n.phase === 'lobby') for (const x of people()) if (x !== p && x.who === m.who) P.delete(x.pid);
       p.who = m.who;
       if (n.phase === 'lobby') fill();
       emit('pick', { pid, who: m.who });
@@ -60,13 +61,16 @@ export function createNight({ rng = Math.random, traps: every, lag = () => 0 }) 
       p.picked = true;
       if (m.to !== null) picks.push({ from: pid, to: m.to });
       emit('picked', { pid });
-    } else if (m.t === 'word' && n.phase === 'play' && Array.isArray(m.path)) said[pid] = m.path.slice(0, 30);
+    } else if (m.t === 'bet' && mayBet(p) && m.to !== pid && n.run.actors[m.to]?.alive) { p.bet = m.to; emit('picked', { pid }); }
+    else if (m.t === 'word' && n.phase === 'play' && Array.isArray(m.path)) said[pid] = m.path.slice(0, 30);
     else if (m.t === 'again' && n.phase === 'ending' && clock - n.since > 2000) n.lobby();
   };
+  // Dead people guess who wins this one, as long as it's still anybody's game. Right is worth two steps.
+  const mayBet = (p) => n.phase === 'play' && !n.run.over && p.seat && !p.bet && !!n.run.actors[p.pid] && !n.run.actors[p.pid].alive && n.run.living().length > 2 && !n.run.living().some((q) => n.run.actors[q].done);
   n.presence = (pid, on, now) => { const p = P.get(pid); if (!p || p.on === on) return; p.on = on; p.off = on ? 0 : now; emit(on ? 'back' : 'drop', { pid }); };
   n.lobby = () => {
     for (const p of people()) if (!p.on) P.delete(p.pid);
-    for (const p of all()) Object.assign(p, { step: 0, sabs: SABS, seat: false, ready: p.bot, picked: false });
+    for (const p of all()) Object.assign(p, { step: 0, sabs: SABS, seat: false, ready: p.bot, picked: false, by: null, bet: null });
     Object.assign(n, { round: -1, trap: null, run: null, winner: null, mash: null, gained: {}, hits: [], startAt: 0 });
     go('lobby'); fill();
   };
@@ -75,18 +79,21 @@ export function createNight({ rng = Math.random, traps: every, lag = () => 0 }) 
     const before = seated(), low = before.length ? Math.min(...before.map((p) => p.step)) : 0;
     for (const p of people()) if (!p.seat && p.who && p.on) {
       const b = bots().find((x) => x.who === p.who); if (b) P.delete(b.pid);
-      Object.assign(p, { seat: true, step: low, sabs: 1 }); emit('late', { pid: p.pid });
+      const old = people().find((x) => x.seat && x.who === p.who); if (old?.on) { p.who = null; continue; } if (old) P.delete(old.pid); // same person, new phone
+      Object.assign(p, { seat: true, step: old ? old.step : low, sabs: old ? old.sabs : 1 }); emit('late', { pid: p.pid });
     }
   };
+  // once anybody is on the last stretch, every trap counts double
+  const front = () => Math.max(0, ...seated().map((p) => p.step)); n.near = () => front() >= goal * NEAR; n.there = () => front() >= goal;
   const teach = () => {
     seat();
-    n.round++;
-    Object.assign(n, { trap: n.order[n.round], twist: twistFor(n.order[n.round]), run: null, double: n.round === n.order.length - 1, hits: [] });
+    n.round++; const T = n.order[n.round]; plays[T.id] = (plays[T.id] || 0) + 1;
+    Object.assign(n, { trap: n.order[n.round], twist: twistFor(n.order[n.round]), run: null, double: n.near() || n.round === n.order.length - 1, hits: [] });
     go('teach', MS.teach);
   };
   const begin = () => {
     traps = every.filter((t) => t.ready?.() !== false); // the spelling game sits out if its word list didn't load
-    for (const p of all()) { p.seat = p.bot || (p.on && p.ready && !!p.who); p.step = 0; p.sabs = SABS; }
+    for (const p of all()) { p.seat = p.bot || (p.on && p.ready && !!p.who); p.step = 0; p.sabs = SABS; p.by = p.bet = null; }
     n.order = n.only ? [every.find((t) => t.id === n.only)] : plan(); n.rounds = n.order.length; n.round = -1;
     go('intro', MS.intro);
   };
@@ -103,16 +110,16 @@ export function createNight({ rng = Math.random, traps: every, lag = () => 0 }) 
     }
     return out;
   };
-  const playing = (p) => !p.bot && p.on && n.run.actors[p.pid]?.alive && !n.run.actors[p.pid].done;
+  const playing = (p) => !p.bot && (p.on || clock - p.off < 12000) && n.run.actors[p.pid]?.alive && !n.run.actors[p.pid].done;
   const score = () => {
-    const r = n.run.ranking(); n.gained = n.run.gains ? Object.fromEntries(Object.entries(n.run.gains()).map(([p, s]) => [p, s * (n.double ? 2 : 1)])) : stepsFor(r, n.double); for (const [pid, b] of Object.entries(n.run.bonus || {})) n.gained[pid] = (n.gained[pid] || 0) + b; n.place = {}; let k = 1;
+    const r = n.run.ranking(); n.gained = n.run.gains ? Object.fromEntries(Object.entries(n.run.gains()).map(([p, s]) => [p, s * (n.double ? 2 : 1)])) : stepsFor(r, n.double); for (const [pid, b] of Object.entries(n.run.bonus || {})) n.gained[pid] = (n.gained[pid] || 0) + b * 2; n.place = {}; n.guessed = {}; for (const p of seated()) { if (p.bet && r[0].includes(p.bet)) { n.guessed[p.pid] = true; n.gained[p.pid] = (n.gained[p.pid] || 0) + 2; } p.bet = null; } let k = 1;
     for (const tie of r) { for (const pid of tie) n.place[pid] = k; k += tie.length; }
-    for (const [pid, s] of Object.entries(n.gained)) { const p = P.get(pid); if (p) p.step = Math.min(TRAIL, p.step + s); }
+    for (const [pid, s] of Object.entries(n.gained)) { const p = P.get(pid); if (p) p.step += s; }
   };
   const finish = () => {
     const top = n.leaders();
     if (top.length > 1) { n.mash = { pids: top, taps: Object.fromEntries(top.map((p) => [p, []])), base: {}, bots: {}, at: clock + MS.mashwait, end: clock + MS.mashwait + MS.mash }; return go('mashoff', MS.mashwait + MS.mash + 400); }
-    n.winner = top[0]; go('ending');
+    n.winner = top[0]; go('sprint', MS.sprint);
   };
   const mashing = (inputs, now) => {
     const m = n.mash;
@@ -121,10 +128,10 @@ export function createNight({ rng = Math.random, traps: every, lag = () => 0 }) 
       if (p.bot || !p.on) { const b = (m.bots[pid] ??= { at: m.at + rng() * 200, gap: 125 + rng() * 60 }); while (on && b.at <= now) { m.taps[pid].push(b.at); b.at += b.gap * (0.8 + rng() * 0.4); } continue; }
       const t = inputs[pid]?.taps; if (t === undefined) continue;
       const was = m.base[pid] ?? t; m.base[pid] = t;
-      if (on) for (let i = was; i < t; i++) m.taps[pid].push(now);
+      if (on) for (let i = Math.max(was, t - 10); i < t; i++) m.taps[pid].push(now);
     }
   };
-  n.skip = () => { if (n.phase === 'intro' || n.phase === 'teach' || n.phase === 'results' || n.phase === 'map') n.until = clock; else if (n.phase === 'lobby' && canStart()) begin(); };
+  n.skip = () => { if (n.phase === 'intro' || n.phase === 'teach' || n.phase === 'results' || n.phase === 'map') n.until = clock; else if (n.phase === 'lobby' && live().some((p) => p.ready && p.who) && live().filter((p) => p.ready && p.who).length + bots().length >= MIN) begin(); };
   n.tick = (now, inputs = {}) => {
     const dt = prev === null ? 0 : Math.min(250, Math.max(0, now - prev));
     prev = clock = now;
@@ -156,13 +163,15 @@ export function createNight({ rng = Math.random, traps: every, lag = () => 0 }) 
       case 'after': return go('results', MS.results);
       case 'results': return go('map', MS.map);
       case 'map':
-        if (n.round >= n.order.length - 1) return finish();
+        if (n.there() || n.round >= n.order.length - 1) return finish();
+        if (seated().every((p) => p.sabs <= 0)) return teach(); // nothing left to snitch with
         picks = []; n.closing = false;
         for (const p of all()) { p.picked = false; p.think = now + 1500 + rng() * 4000; }
         return go('sabotage', MS.sabotage);
-      case 'sabotage': n.before = Object.fromEntries(seated().map((p) => [p.pid, p.step])); n.hits = applySabotage(P, picks).hits; return go('sabshow', n.hits.length * MS.sabhit + MS.sabrest);
+      case 'sabotage': n.before = Object.fromEntries(seated().map((p) => [p.pid, p.step])); n.hits = applySabotage(P, picks).hits; for (const h of n.hits) P.get(h.to).by = h.from; return go('sabshow', n.hits.length ? n.hits.length * MS.sabhit + MS.sabrest : MS.nosab);
       case 'sabshow': return teach();
-      case 'mashoff': n.winner = mashWinner(n.mash.taps); return go('ending');
+      case 'mashoff': n.winner = mashWinner(n.mash.taps); return go('sprint', MS.sprint);
+      case 'sprint': return go('ending');
     }
   };
   // robots only, for testing and for watching
@@ -170,11 +179,11 @@ export function createNight({ rng = Math.random, traps: every, lag = () => 0 }) 
   n.drain = () => n.ev.splice(0);
   // What the phones are told. Never who picked whom.
   n.view = () => ({
-    g: 'ts', phase: n.phase, round: n.round, rounds: n.rounds, trap: n.trap?.id || null, twist: n.twist?.name || null, starting: !!n.startAt, can: canStart(), winner: n.winner, mash: n.mash?.pids || null, ...(n.run?.board && n.phase === 'play' && { board: n.run.board.join(''), gold: n.run.gold, open: n.run.state === 'go' }),
+    g: 'ts', phase: n.phase, round: n.round, near: n.near(), trap: n.trap?.id || null, twist: n.twist?.name || null, starting: !!n.startAt, can: canStart(), winner: n.winner, mash: n.mash?.pids || null, ...(n.run?.board && n.phase === 'play' && { board: n.run.board.join(''), gold: n.run.gold, open: n.run.state === 'go' }),
     players: all().map((p) => ({
-      pid: p.pid, who: p.who, bot: p.bot, on: p.on, ready: p.ready, seat: p.seat, step: p.step, sabs: p.sabs, picked: p.picked,
+      pid: p.pid, who: p.who, bot: p.bot, on: p.on, ready: p.ready, seat: p.seat, step: p.step, sabs: p.sabs, picked: p.picked, ...(n.phase === 'sabotage' && p.by && { by: p.by }), ...(n.phase === 'play' && p.bet && { bet: true }), ...(!p.bot && mayBet(p) && { mayBet: true }),
       ...(n.run?.actors[p.pid] && { out: !n.run.actors[p.pid].alive, safe: !!n.run.actors[p.pid].done, hit: n.run.actors[p.pid].strikes || 0, ...(n.run.actors[p.pid].hot && { hot: true }), ...(n.run.actors[p.pid].deal && !p.bot && { deal: true }), ...(n.run.actors[p.pid].tell && !p.bot && { tell: n.run.actors[p.pid].tell }) }),
-      ...(['after', 'results', 'map'].includes(n.phase) && n.gained[p.pid] && { got: n.gained[p.pid], place: n.place[p.pid] }),
+      ...(['after', 'results', 'map'].includes(n.phase) && n.gained[p.pid] && { got: n.gained[p.pid], place: n.place[p.pid], ...(n.guessed?.[p.pid] && { guess: true }) }),
     })),
   });
   n.nameOf = (pid) => byId[P.get(pid)?.who]?.name || '?';

@@ -1,6 +1,6 @@
 // A leaky chemical plant, six ledges, one gas mask.
 import { R, disc, grad, line, text, big, art } from '../gfx.js';
-import { drawPerson, drawDeath, tag } from '../people.js';
+import { drawPerson, drawDeath, tags } from '../people.js';
 import { byId } from '../../core/family.js';
 import { PLATS, rate } from '../../core/traps/mask.js';
 let bg;
@@ -18,7 +18,7 @@ export function draw(g, run, who, clock) {
     if (hit < 0.22) { const q = Math.sin((hit / 0.22) * Math.PI) * 24, X = a.x + a.face * (14 + q); line(g, '#12080f', a.x + a.face * 10, a.y - 21, X, a.y - 21, 6); disc(g, '#12080f', X, a.y - 19, 9); disc(g, '#d8453c', X, a.y - 19, 7); disc(g, '#ff8a7a', X - 2, a.y - 22, 3); }
     if (a.hot) { gasmask(g, a.x, a.y - 37, 1, a.face); const r = rate(a.held), n = Math.min(5, Math.floor(a.held / 3)); g.globalAlpha = 0.5; for (let i = 0; i < 6 + n * 3; i++) { const q = i * 2.4 + clock * (2 + n); R(g, n > 2 ? '#ffd23f' : '#9ff0ff', a.x + Math.cos(q) * 27, a.y - 32 + Math.sin(q) * 31, 3, 3); } g.globalAlpha = 1; big(g, `+${Math.round(r)}/S`, a.x, a.y - 88, n > 2 ? 2 : 1, n > 2 ? ['#fff', '#ffd23f', '#ff8a1e'] : ['#fff', '#bff4ff']); }
   }
-  for (const { p, a } of P) if (a.alive) tag(g, who(p), a.x, a.y + 5);
+  tags(g, P.filter((o) => o.a.alive).map(({ p, a }) => ({ id: who(p), x: a.x, y: a.y + 5 })));
   for (const m of run.masks) if (!m.at && !run.over) { const y = m.y - 13 + Math.sin(clock * 5) * 2; if (Math.floor(clock * 4) % 2) { g.globalAlpha = 0.35; disc(g, '#9ff0ff', m.x, y, 24); g.globalAlpha = 1; } gasmask(g, m.x, y, 0.9); big(g, 'V', m.x, y - 40 + Math.sin(clock * 8) * 3, 1); }
   for (let i = 0; i < 26; i++) { const x = ((i * 83 + clock * (9 + (i % 5) * 5)) % 760) - 60, y = 60 + ((i * 47) % 270) + Math.sin(clock * 0.8 + i) * 9, r = 22 + (i % 4) * 11; g.globalAlpha = 0.075; disc(g, '#b8ff5a', x, y, r * 1.5, r * 0.7); g.globalAlpha = 1; }
   const S = [...P].sort((a, b) => b.a.pts - a.a.pts), w = Math.min(78, 592 / S.length), x0 = 320 - (S.length * w + 44) / 2; S.forEach(({ p, a }, i) => { const f = byId[who(p)], x = x0 + i * w; R(g, '#0c0a14', x, 340, w - 3, 17); R(g, f.color, x, 340, 3, 17); text(g, f.name, x + 6, 345, f.color); text(g, String(Math.floor(a.pts)), x + w - 7, 345, '#fff', 1); });

@@ -10,6 +10,9 @@ export function person(id, pose, t) {
   if (!c) { const s = renderPerson(id, pose, f / FPS[pose]); c = mk(W, H); c.getContext('2d').putImageData(new ImageData(s.data, W, H), 0, 0); cache.set(k, c); }
   return c;
 }
+// draw every pose ahead of time, a few a frame, while people are still joining
+const todo = Object.entries(FPS).flatMap(([pose, k]) => Array.from({ length: k * 2 }, (_, f) => Object.keys(byId).map((id) => [id, pose, (f + 0.5) / k]))).flat();
+export const warm = (ms = 3) => { const end = performance.now() + ms; while (todo.length && performance.now() < end) person(...todo.pop()); };
 const tinted = new Map();
 const solid = (id, pose, col) => {
   const k = id + pose + col; let c = tinted.get(k);
@@ -23,6 +26,11 @@ export function drawPerson(g, id, x, y, pose = 'stand', t = 0, { sx = 1, sy = 1,
   g.drawImage(c, x - Math.round(OX * sx), y - Math.round(OY * sy), w, h);
 }
 export const tag = (g, id, x, y) => text(g, byId[id].name, Math.round(x), Math.round(y), byId[id].color, 0.5);
+// Several names at once: each one slides down until it isn't on top of another
+export function tags(g, list) {
+  const put = [];
+  for (const { id, x, y } of [...list].sort((a, b) => a.y - b.y || a.x - b.x)) { const w = tw(byId[id].name) / 2 + 2, X = Math.max(w, Math.min(640 - w, x)); let Y = y; while (put.some((q) => Math.abs(q.Y - Y) < 9 && Math.abs(q.X - X) < q.w + w)) Y++; put.push({ X, Y, w }); tag(g, id, X, Y); }
+}
 const ease = (v) => 1 - (1 - Math.max(0, Math.min(1, v))) ** 3;
 const rand = (i, k = 1) => { const v = Math.sin(i * 127.1 * k + 311.7) * 43758.5; return v - Math.floor(v); };
 // Each death is over at t = 1.5 and then holds its last picture.

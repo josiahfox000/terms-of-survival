@@ -154,12 +154,13 @@ export async function openPlayer(code, config) {
     connected = false,
     first = true,
     closed = false,
+    gone = false,
     onNet = () => {};
   const offs = [],
-    write = (v) => closed || update(me, { on: true, ...v }).catch(oops('this phone'));
+    write = (v) => closed || gone || update(me, { on: true, ...v }).catch(oops('this phone'));
   // "at" makes every hello a change, so the TV always hears it
   const hello = () => {
-    if (closed) return;
+    if (closed || gone) return;
     const v = { on: true, at: Date.now() };
     if (offer) v.rtc = offer;
     if (pend) v.in = pend;
@@ -217,6 +218,13 @@ export async function openPlayer(code, config) {
     };
   }
   return {
+    // the screen went dark or another app is in front: say so now, because a sleeping phone can't
+    away(v) {
+      if (closed || v === gone) return;
+      gone = v;
+      if (v) remove(me).catch(oops('this phone'));
+      else hello();
+    },
     pid: uid,
     send(m) {
       push(ref(db, `${room}/intents`), { pid: uid, json: JSON.stringify(m) }).catch(oops('a tap'));

@@ -9,7 +9,7 @@ export default {
     { id: 'cargo', name: 'HEAVY LUGGAGE', tip: 'CRATES LAND ON THE RAFT AND TIP IT. BALANCE THEM OUT.' },
     { id: 'storm', name: 'ROUGH WATER', tip: 'BIG WAVES! THE ARROW SHOWS WHICH SIDE GOES DOWN.' },
     { id: 'leak', name: 'FALLING APART', tip: 'THE ENDS OF THE RAFT KEEP BREAKING OFF.' },
-    { id: 'greedy', name: 'PERFORMANCE BONUS', tip: 'SECRET DEALS EVERYWHERE. TRUST NOBODY.' },
+    { id: 'greedy', min: 3, name: 'PERFORMANCE BONUS', tip: 'SECRET DEALS EVERYWHERE. TRUST NOBODY.' },
   ],
   create({ pids, rng, twist = 'plain' }) {
     const order = pids.map((_, k) => k).sort(() => rng() - 0.5); let i = 0;

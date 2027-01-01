@@ -8,7 +8,7 @@ const stub = (id) => ({ id, name: id, verb: 'GO', control: 'tap', death: 'ash', 
   create({ pids }) { const r = baseRun(pids, 'ash', () => ({ got: 0 })); r.step = (dt, inp) => { r.t += dt; pids.forEach((p, i) => { r.actors[p].got += inp[p]?.taps || 0; if (r.t > 0.5 * (i + 1)) r.kill(p); }); r.settle(); }; return r; } });
 const SIX = ['t1', 't2', 't3', 't4', 't5', 't6'].map(stub);
 const setup = (people = 2, bots = 0, traps = SIX) => {
-  const n = createNight({ rng: seeded(5), traps }); let now = 1000; const who = ['josiah', 'paige', 'rachel', 'jackson', 'benji', 'chloe', 'juliet', 'hutch'];
+  const n = createNight({ rng: seeded(5), traps, most: 6, goal: 999 }); let now = 1000; const who = ['josiah', 'paige', 'rachel', 'jackson', 'benji', 'chloe', 'juliet', 'hutch'];
   const g = { n, get now() { return now; }, inputs: {},
     run(ms, each) { for (let t = 0; t < ms; t += 50) { now += 50; n.tick(now, g.inputs); each?.(); } },
     until(ph, max = 400000) { for (let t = 0; t < max; t += 50) { if (n.phase === ph) return; now += 50; n.tick(now, g.inputs); } throw new Error(`never got to ${ph}, stuck in ${n.phase}`); },
@@ -49,7 +49,7 @@ test('sabotage: 12 seconds or until all picked, and the room is never told the t
 test('with nobody answering, sabotage closes at 12 seconds', () => { const g = setup(2); start(g); g.until('sabotage'); const t = g.now; while (g.n.phase === 'sabotage') g.run(50); assert.ok(Math.abs(g.now - t - 12000) <= 100); });
 test('robots go for whoever is in front', () => {
   const g = setup(2, 1); start(g); g.until('sabotage'); g.n.players.get('p0').step = 20; g.say('p0', { t: 'sab', to: null }); g.say('p1', { t: 'sab', to: null }); g.run(4000);
-  const b = [...g.n.players.values()].find((p) => p.bot); if (b.sabs < 2) assert.equal(g.n.hits[0].to, 'p0');
+  const b = [...g.n.players.values()].find((p) => p.bot); if (b.sabs < 3) assert.equal(g.n.hits[0].to, 'p0');
 });
 test('somebody who drops mid-trap is played by a robot and comes back with their own steps', () => {
   const g = setup(3); start(g); g.until('sabotage'); const p = g.n.players.get('p1'); p.step = 9; p.sabs = 1;
@@ -69,12 +69,12 @@ test('a late joiner starts at the next trap, level with last place, with one sab
 test('a tie for first is settled by mashing', () => {
   const g = setup(2); start(g); g.until('results'); while (g.n.round < 5) g.run(50); g.until('results');
   g.n.players.get('p0').step = g.n.players.get('p1').step = 20; g.inputs = { p0: { taps: 0 }, p1: { taps: 0 } };
-  g.until('mashoff'); g.run(8600, () => { g.inputs.p1 = { taps: g.inputs.p1.taps + (Math.floor(g.now / 50) % 4 === 0 ? 1 : 0) }; });
+  g.until('mashoff'); g.run(8600 + MS.sprint, () => { g.inputs.p1 = { taps: g.inputs.p1.taps + (Math.floor(g.now / 50) % 4 === 0 ? 1 : 0) }; });
   assert.equal(g.n.phase, 'ending'); assert.equal(g.n.winner, 'p1');
 });
 test('play again keeps the people and starts everybody at the house', () => {
   const g = setup(2, 1); start(g); g.until('ending'); g.run(3000); g.say('p0', { t: 'again' });
-  assert.equal(g.n.phase, 'lobby'); assert.equal(g.n.players.size, 3); for (const p of g.n.players.values()) { assert.equal(p.step, 0); assert.equal(p.sabs, 2); }
+  assert.equal(g.n.phase, 'lobby'); assert.equal(g.n.players.size, 3); for (const p of g.n.players.values()) { assert.equal(p.step, 0); assert.equal(p.sabs, 3); }
   start(g);
 });
 test('once every real person is out, the robots are sped up', () => {
@@ -90,7 +90,7 @@ test('a frozen TV does not skip ahead inside a trap', () => {
 });
 test('everybody dying at once still gives everybody steps', () => {
   const T = stub('x'); T.create = ({ pids }) => { const r = baseRun(pids, 'ash', () => ({})); r.step = (dt) => { r.t += dt; if (r.t > 1) pids.forEach(r.kill); r.settle(); }; return r; };
-  const g = setup(3, 0, [T]); start(g); g.until('results'); for (const p of g.n.players.values()) assert.equal(p.step, 5);
+  const g = setup(3, 0, [T]); start(g); g.until('results'); for (const p of g.n.players.values()) assert.equal(p.step, 8);
 });
 test('with only two traps a night is still six rounds, never the same trap twice running, never the same twist until all are used', () => {
   const two = [stub('a'), stub('b')].map((t) => ({ ...t, twists: [1, 2, 3, 4].map((i) => ({ id: t.id + i, name: t.id + i })) }));

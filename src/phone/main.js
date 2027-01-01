@@ -44,35 +44,40 @@ function onRoom(r) {
   if ($('net').textContent.startsWith('The TV')) $('net').hidden = true;
   room = r; me = r.players.find((p) => p.pid === net.pid) || null;
   if (!me) {
-    if (r.players.filter((p) => !p.bot).length >= 8) { show('s-join'); $('go').disabled = false; return text('err', 'All eight are taken. You are in if somebody leaves'); }
+    if (r.players.filter((p) => !p.bot).length >= 8) { clearTimeout(slow); show('s-join'); $('go').disabled = false; return text('err', 'All eight are taken. You are in if somebody leaves'); }
     if (Date.now() - asked > 2500) { asked = Date.now(); net.send({ t: 'join' }); }
     return void setTimeout(() => !me && room && onRoom(room), 3000);
   }
   clearTimeout(slow); keep('ts-in', code0); paint();
 }
 const wait = (a, b, dead = false) => { show('s-wait'); $('s-wait').classList.toggle('dead', dead); face($('waitface'), `faces/${me.who}.webp`); text('wait1', a); text('wait2', b); $('again').hidden = room.phase !== 'ending'; };
+// A list of people to tap: who to snitch on, or who you think wins this one
+function people(title, sub, L, t) {
+  show('s-sab'); text('sabtitle', title); text('sableft', sub); $('save').hidden = t !== 'sab'; const V = L.sort((a, b) => b.step - a.step), key = t + V.map((p) => p.pid + p.step).join() + me.by; if ($('vics').dataset.key === key) return; $('vics').dataset.key = key;
+  $('vics').replaceChildren(...V.map((p, i) => { const v = byId[p.who], b = document.createElement('button'), first = t === 'sab' && !i; b.className = 'vic' + (first ? ' first' : ''); b.style.setProperty('--c', v.color); b.innerHTML = `<img src="faces/${v.id}-head.webp" alt="" draggable="false"><span>${v.name}<i>${t === 'sab' && p.pid === me.by ? 'GOT YOU LAST TIME' : `STEP ${Number(p.step)}${first ? ', IN FRONT' : ''}`}</i></span>`; b.onclick = () => { navigator.vibrate?.(40); net.send({ t, to: p.pid }); }; return b; }));
+}
 function paint() {
   const r = room, ph = r.phase, f = byId[me.who]; if (f) document.body.style.setProperty('--me', f.color);
   if (ph === 'lobby' || !me.seat) {
     show('s-pick'); const late = ph !== 'lobby', mine = (p) => p?.pid === me.pid;
-    for (const b of $('grid').children) { const o = r.players.find((p) => p.who === b.dataset.id); b.classList.toggle('mine', mine(o)); b.classList.toggle('taken', !!o && !o.bot && !mine(o)); b.querySelector('i').textContent = mine(o) ? 'YOU' : !o ? '' : o.bot ? 'ROBOT' : 'TAKEN'; }
+    for (const b of $('grid').children) { const o = r.players.find((p) => p.who === b.dataset.id && mine(p)) || r.players.find((p) => p.who === b.dataset.id); b.classList.toggle('mine', mine(o)); b.classList.toggle('taken', !!o && !o.bot && o.on && !mine(o)); b.querySelector('i').textContent = mine(o) ? 'YOU' : !o ? '' : o.bot ? 'ROBOT' : o.on ? 'TAKEN' : 'AWAY'; }
     $('grid').classList.toggle('locked', me.ready); const n = r.players.filter((p) => p.bot).length; text('nbots', String(n)); $('bots').hidden = late; $('less').disabled = !n; $('more').disabled = r.players.length >= 8;
     const R = $('ready'); R.hidden = late; R.disabled = !me.who; R.classList.toggle('on', me.ready); text('ready', !me.who ? 'PICK SOMEBODY' : me.ready ? 'READY! TAP TO CHANGE' : 'READY');
     text('sub', late ? (me.who ? "You're in at the next trap!" : 'A game is on. Pick somebody to jump in') : !me.ready ? '' : r.starting ? 'Here we go...' : r.players.length < 2 ? 'Add a robot, or wait for somebody' : 'Waiting for everybody'); return;
   }
   const T = trapById[r.trap];
   if (me.out && !wasOut) { deadLine = say(T.death, f.name).text; navigator.vibrate?.([80, 60, 200]); } wasOut = !!me.out; if (me.hit > wasHit && !me.out) navigator.vibrate?.([120, 60, 120]); wasHit = me.hit || 0;
-  if (['teach', 'count', 'play'].includes(ph)) { if (me.out) return wait('YOU DIED', deadLine, true); if (me.safe) return wait('YOU MADE IT!', 'Watch everybody else sweat'); const play = ph === 'play', hot = play && !!me.hot; if (hot && !wasHot) navigator.vibrate?.([60, 40, 60]); wasHot = hot; if (play && me.deal && !wasDeal) navigator.vibrate?.(30); wasDeal = play && !!me.deal;
+  if (['teach', 'count', 'play'].includes(ph)) { if (me.out) { if (me.mayBet) return people('WHO WINS THIS?', 'You died. Guess right and you get +2 steps.', r.players.filter((p) => p.seat && !p.out), 'bet'); return me.bet ? wait('BET PLACED', 'Now cheer like you mean it', true) : wait('YOU DIED', deadLine, true); } if (me.safe) return wait('YOU MADE IT!', 'Watch everybody else sweat'); const play = ph === 'play', hot = play && !!me.hot; if (hot && !wasHot) navigator.vibrate?.([60, 40, 60]); wasHot = hot; if (play && me.deal && !wasDeal) navigator.vibrate?.(30); wasDeal = play && !!me.deal;
     const verb = T.control === 'tilt' && tilt.mode !== 'tilt' ? 'SLIDE TO WALK' : play && T.id === 'nap' ? (hot ? 'YOUR TURN! TAP!' : 'WAIT...') : play && T.id === 'letters' ? (me.tell?.best ? `BEST: ${me.tell.best}` : 'FIND A WORD') : play && T.id === 'mask' ? (hot ? 'RUN!' : 'GET THE MASK') : play && T.id === 'potato' ? (hot ? 'FLICK IT!' : 'TAP TO SWAT') : T.verb;
-    pad(T.control, verb, ph === 'teach' ? 'Try it now' : ph === 'count' ? 'Get ready...' : me.deal ? "SECRET DEAL: if somebody else falls in right now, you get +1 step" : me.hit ? 'LAST CHANCE!' : T.id === 'letters' ? (r.open === false ? 'Time is up! Look at the TV' : me.tell?.say || r.twist) : T.id === 'mask' ? `${me.tell?.pts || 0} points` : T.id === 'nap' ? (hot ? 'Right is a wallop, left is a love tap' : 'Somebody else has the hot dog') : r.twist || ''); P.classList.toggle('hot', hot); P.classList.toggle('deal', wasDeal); return; }
+    pad(T.control, verb, ph === 'teach' ? 'Try it now' : ph === 'count' ? 'Get ready...' : me.deal ? "SECRET DEAL: if somebody else falls in right now, you get +2 steps" : me.hit ? 'LAST CHANCE!' : T.id === 'letters' ? (r.open === false ? 'Time is up! Look at the TV' : me.tell?.say || r.twist) : T.id === 'mask' ? `${me.tell?.pts || 0} points` : T.id === 'nap' ? (hot ? 'Right is a wallop, left is a love tap' : 'Somebody else has the hot dog') : r.twist || ''); P.classList.toggle('hot', hot); P.classList.toggle('deal', wasDeal); return; }
   if (ph === 'mashoff' && r.mash?.includes(me.pid)) return pad('mash', 'MASH!', 'Break the tie');
   if (ph === 'sabotage') {
-    if (me.picked) return wait('SHHH...', 'Watch the TV'); if (!me.sabs) return wait('ALL OUT', 'You used both of your sabotages');
-    show('s-sab'); text('sableft', `${me.sabs} left tonight. They slide back 2 steps.`); const V = r.players.filter((p) => p.seat && p.pid !== me.pid).sort((a, b) => b.step - a.step), key = V.map((p) => p.pid + p.step).join();
-    if ($('vics').dataset.key !== key) { $('vics').dataset.key = key; $('vics').replaceChildren(...V.map((p, i) => { const v = byId[p.who], b = document.createElement('button'); b.className = 'vic' + (i ? '' : ' first'); b.style.setProperty('--c', v.color); b.innerHTML = `<img src="faces/${p.who}-head.webp" alt="" draggable="false"><span>${v.name}<i>STEP ${p.step}${i ? '' : ', IN FRONT'}</i></span>`; b.onclick = () => { navigator.vibrate?.(40); net.send({ t: 'sab', to: p.pid }); }; return b; })); } return;
+    if (me.picked) return wait('SHHH...', 'Watch the TV'); if (!me.sabs) return wait('ALL OUT', 'You used up your snitches');
+    const last = r.near; people(last ? 'LAST CHANCE!' : 'SNITCH ON...', `${last ? 'Use it or lose it' : `${me.sabs} left tonight`}. They slide back 3 steps.`, r.players.filter((p) => p.seat && p.pid !== me.pid), 'sab'); return;
   }
   if (ph === 'ending') return r.winner === me.pid ? wait('YOU LIVED!', 'No wifi, but still') : wait('NOT YOU', 'Poppy thanks you for your feedback', true);
-  if (me.got) return wait(['', '1ST', '2ND', '3RD', '4TH', '5TH', '6TH', '7TH', '8TH'][me.place] + ' PLACE', `+${me.got} steps toward the bunker`, me.out);
+  if (ph === 'sprint') return wait('RUN FOR IT!', 'The bunker door is closing');
+  if (me.got) return wait(['', '1ST', '2ND', '3RD', '4TH', '5TH', '6TH', '7TH', '8TH'][me.place] + ' PLACE', `+${me.got} steps toward the bunker${me.guess ? '. Good guess!' : ''}`, me.out);
   wait('LOOK UP', 'Watch the TV');
 }
 // ---------- controller
@@ -83,14 +88,14 @@ function touchLetter(p) { const G_ = grid(p.w, p.h), c = Math.floor((p.x - G_.x)
 const steal = (w, h) => ({ x: w - 88, y: h - 104, r: 66 });
 const st = { ...blank(), seq: Date.now() }; [st.taps, st.swipes, st.shots] = (keep('ts-n') || '0|0|0').split('|').map(Number);
 const ART = ['tilt', 'swipe', 'aim', 'flick', 'creep', 'brawl', 'letters'], P = $('pad'), fingers = new Set();
-const send = () => { st.seq++; net?.input(pack(st)); };
+const bump = () => (st.seq = Math.max(st.seq + 1, Date.now())), send = () => { bump(); net?.input(pack(st)); };
 function pad(c, verb, sub) { if (control !== c) letGo(); control = c; show('s-pad'); P.className = c + (ART.includes(c) ? ' art' : '') + (fingers.size ? ' down' : ''); text('padverb', verb); text('padsub', sub); face($('padface'), `faces/${me.who}-head.webp`); }
 function letGo() { fingers.clear(); from = null; trail = []; P.classList.remove('down'); if (st.hold) { st.hold = 0; send(); } }
 // Where the finger went down, and where it is now. Used by the swipe, slingshot and slider pads.
 let from = null, cur = null, flash = null; const SWIPE = 36, PULL = 110, FLICK = 60;
 const at01 = (e) => { const b = P.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top, w: b.width, h: b.height }; };
 function drag(e) {
-  if (!from || e.pointerId !== from.id) return; cur = at01(e); if (control === 'letters') { for (const q of e.getCoalescedEvents?.() || []) touchLetter(at01(q)); return touchLetter(cur); } if (control === 'brawl') { const up = cur.y - from.y < -55; if (up && !from.up) { st.taps++; from.jumped = true; send(); } from.up = up || (from.up && cur.y - from.y < -25); return; } const dx = cur.x - from.x, dy = cur.y - from.y, len = Math.hypot(dx, dy);
+  if (!from || e.pointerId !== from.id) return; cur = at01(e); if (control === 'letters') { for (const q of e.getCoalescedEvents?.() || []) touchLetter(at01(q)); return touchLetter(cur); } if (control === 'brawl') { const up = cur.y - from.y < -55; if (up && !from.up) { st.taps++; from.jumped = true; send(); } from.up = up || (from.up && cur.y - from.y < -25); return; } const dx = cur.x - from.x, dy = cur.y - from.y, len = Math.hypot(dx, dy); if (len > 24) from.slid = true;
   if (control === 'swipe' && !from.used && len > SWIPE) { from.used = true; st.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'R' : 'L') : dy > 0 ? 'D' : 'U'; st.swipes++; flash = { d: st.dir, t: Date.now() }; navigator.vibrate?.(15); send(); }
   if ((control === 'aim' || control === 'flick') && len > 14) { const k = Math.min(1, len / (control === 'aim' ? PULL : FLICK)) / len; st.ax = dx * k; st.ay = dy * k; st.hold = 1; }
 }
@@ -103,12 +108,13 @@ for (const t of ['pointerup', 'pointercancel', 'lostpointercapture']) P.addEvent
 // Phones sometimes swallow a lifted finger. The live touch list is the truth, so a lost one can't leave you running.
 for (const t of ['touchend', 'touchcancel']) document.addEventListener(t, (e) => { if (!e.touches.length) letGo(); });
 P.addEventListener('touchstart', (e) => e.preventDefault(), { passive: false });
-let was = false; setInterval(() => { const on = !$('s-pad').hidden && !!net; if (on) { if (control === 'brawl') st.ay = from ? Math.max(-1, Math.min(1, (cur.y - from.y) / 60)) : 0; st.tilt = control === 'brawl' ? (from && Math.abs(cur.x - from.x) > 8 ? Math.max(-1, Math.min(1, (cur.x - from.x) / 42)) : 0) : control === 'creep' ? (from ? Math.max(0, Math.min(1, (cur.h * 0.86 - cur.y) / (cur.h * 0.46))) : 0) : control !== 'tilt' ? 0 : from ? Math.max(-1, Math.min(1, (cur.x - cur.w / 2) / (cur.w * 0.36))) : tilt.mode === 'tilt' ? tilt.value : 0; st.seq++; net.input(pack(st), was); } was = on; }, 50);
+let was = false; setInterval(() => { const on = !$('s-pad').hidden && !!net && !document.hidden; if (on) { if (control === 'brawl') st.ay = from ? Math.max(-1, Math.min(1, (cur.y - from.y) / 60)) : 0; st.tilt = control === 'brawl' ? (from && Math.abs(cur.x - from.x) > 8 ? Math.max(-1, Math.min(1, (cur.x - from.x) / 42)) : 0) : control === 'creep' ? (from ? Math.max(0, Math.min(1, (cur.h * 0.86 - cur.y) / (cur.h * 0.4))) : 0) : control !== 'tilt' ? 0 : from && (tilt.mode !== 'tilt' || from.slid) ? Math.max(-1, Math.min(1, (cur.x - cur.w / 2) / (cur.w * 0.36))) : tilt.mode === 'tilt' ? tilt.value : 0; bump(); net.input(pack(st), was); } was = on; }, 50);
 for (const t of ['gesturestart', 'contextmenu', 'dblclick']) document.addEventListener(t, (e) => e.preventDefault());
 const save = () => keep('ts-n', `${st.taps}|${st.swipes}|${st.shots}`);
 addEventListener('pagehide', save); addEventListener('blur', letGo);
 let lock, at = 0; async function wake() { at = Date.now(); try { lock = await navigator.wakeLock?.request('screen'); } catch { /* not supported */ } }
-document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); letGo(); } else if (net) wake(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); letGo(); net?.away?.(true); } else if (net) { net.away?.(false); wake(); } });
+addEventListener('pointerup', () => { if (net && !history.state?.ts) history.pushState({ ts: 1 }, ''); });
 addEventListener('pointerup', () => { if (net && (!lock || lock.released) && Date.now() - at > 5000) wake(); });
 // The moving part of the pad: a level for tilting, an arrow for swipes, a rubber band for the slingshot.
 const C = $('padart'), G = C.getContext('2d');
@@ -118,7 +124,7 @@ function paintPad() {
   G.setTransform(r, 0, 0, r, 0, 0); G.clearRect(0, 0, w, h); const me_ = getComputedStyle(document.body).getPropertyValue('--me') || '#62f0e0', y = h * 0.66; G.lineCap = 'round';
   const L = (a, b, c, d, t, k) => { G.strokeStyle = k; G.lineWidth = t; G.beginPath(); G.moveTo(a, b); G.lineTo(c, d); G.stroke(); }, O = (a, b, q, k) => { G.fillStyle = k; G.beginPath(); G.arc(a, b, q, 0, 7); G.fill(); };
   if (control === 'tilt') { const q = w * 0.36; L(w / 2 - q, y, w / 2 + q, y, 26, '#0b1a22'); L(w / 2, y - 24, w / 2, y + 24, 3, '#3d5a62'); O(w / 2 + st.tilt * q, y, 32, me_); O(w / 2 + st.tilt * q, y, 20, '#17303c'); text('padverb', tilt.mode === 'tilt' ? 'TILT TO WALK' : 'SLIDE TO WALK'); }
-  if (control === 'creep') { const a = h * 0.86, b = h * 0.4, v = a - st.tilt * (a - b); L(w / 2, a, w / 2, b, 30, '#0b1a22'); L(w / 2, a, w / 2, v, 14, st.tilt > 0.6 ? '#ff6a5a' : st.tilt > 0.3 ? '#ffd23f' : '#6fe08a'); O(w / 2, v, 36, me_); O(w / 2, v, 22, '#17303c'); G.fillStyle = '#b6cdd0'; G.font = '12px PS2P, monospace'; G.textAlign = 'left'; G.fillText('RUN', w / 2 + 56, b + 6); G.fillText('CREEP', w / 2 + 56, a - (a - b) * 0.25); G.fillText('STOP', w / 2 + 56, a + 6); }
+  if (control === 'creep') { const a = h * 0.86, b = h * 0.46, v = a - st.tilt * (a - b); L(w / 2, a, w / 2, b, 30, '#0b1a22'); L(w / 2, a, w / 2, v, 14, st.tilt > 0.6 ? '#ff6a5a' : st.tilt > 0.3 ? '#ffd23f' : '#6fe08a'); O(w / 2, v, 36, me_); O(w / 2, v, 22, '#17303c'); G.fillStyle = '#b6cdd0'; G.font = '12px PS2P, monospace'; G.textAlign = 'left'; G.fillText('RUN', w / 2 + 56, b + 6); G.fillText('CREEP', w / 2 + 56, a - (a - b) * 0.25); G.fillText('STOP', w / 2 + 56, a + 6); }
   if (control === 'flick') { const bx = from ? from.x : w / 2, by = from ? from.y : y; let px = bx, py = by; if (from && st.hold) { px += st.ax * 50; py += st.ay * 50; G.setLineDash([2, 16]); L(bx, by, bx + st.ax * 190, by + st.ay * 190, 7, '#e9fffb'); G.setLineDash([]); } if (me?.hot || room?.phase !== 'play') { G.fillStyle = '#d8dce8'; G.fillRect(px - 10, py - 52, 20, 12); G.fillStyle = '#e0a030'; G.fillRect(px - 26, py - 42, 52, 26); G.fillStyle = '#ff4b3e'; G.fillRect(px - 26, py - 16, 52, 56); } else { G.globalAlpha = from ? 1 : 0.5; O(px, py, from ? 62 : 54, me_); O(px, py, 42, '#17303c'); G.globalAlpha = 1; } }
   if (control === 'letters') {
     const q = grid(w, h), B = letters(), gold = room?.phase === 'play' ? room.gold : -1, c = (i) => [q.x + ((i % 5) + 0.5) * q.s, q.y + (Math.floor(i / 5) + 0.5) * q.s]; G.textAlign = 'center'; G.textBaseline = 'middle'; G.globalAlpha = room?.phase === 'play' && room.open === false ? 0.35 : 1;

@@ -43,7 +43,7 @@ test('Nighty Night: the meter swings all the way both ways, right is a wallop an
 });
 test('Nighty Night: four phases, and only the person who lands the last whack wins', () => {
   const r = ward(), seen = new Set(); go(r, () => r.over, () => { seen.add(r.phase()); return r.state === 'aim' && r.meter() > 0.8 ? { [r.who]: { taps: 1 } } : {}; }); assert.deepEqual([...seen].slice(0, 4), [0, 1, 2, 3]);
-  assert.equal(r.hit.pid, r.winner); assert.deepEqual(r.ranking()[0], [r.winner]); assert.equal(r.living().length, 1); const g = r.gains(); assert.equal(g[r.winner], 5); assert.equal(Object.values(g).filter((x) => x === 2).length, 2);
+  assert.equal(r.hit.pid, r.winner); assert.deepEqual(r.ranking()[0], [r.winner]); assert.equal(r.living().length, 1); const g = r.gains(); assert.equal(g[r.winner], 8); assert.equal(Object.values(g).filter((x) => x === 3).length, 2);
 });
 test('Light Sleeper: a tiny tap wakes him up', () => { const r = ward('light'); r.sleepy = 40; go(r, () => r.state === 'aim'); r.step(DT, { [r.who]: { taps: 1 } }); go(r, () => r.state !== 'swing'); assert.ok(r.sleepy < 40); });
 const { bombs } = trapById;

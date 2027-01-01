@@ -1,6 +1,6 @@
 // One wide conveyor, a hungry packing machine at each end, and boxes from above.
 import { R, disc, grad, text, big, art } from '../gfx.js';
-import { drawPerson, drawDeath, tag } from '../people.js';
+import { drawPerson, drawDeath, tags } from '../people.js';
 const K = 2.2, TOP = 222, BOT = 312; let bg;
 const room = () => (bg ||= art(640, 360, (g) => {
   grad(g, 0, 0, 640, 232, ['#2a2032', '#43303e', '#5c4444']); for (let x = 0; x < 640; x += 80) { R(g, '#221a2a', x, 0, 4, 232); R(g, '#6a504c', x + 4, 0, 1, 232); }
@@ -25,7 +25,7 @@ export function draw(g, run, who, clock) {
     const woozy = run.t < a.dizzy; drawPerson(g, id, X(a.x), q.y, woozy ? 'scared' : Math.abs(a.tilt) > 0.15 ? 'run' : 'lean', clock + q.y);
     if (woozy) for (let k = 0; k < 3; k++) disc(g, '#ffe14a', X(a.x) + Math.cos(clock * 7 + k * 2.1) * 15, q.y - 60 + Math.sin(clock * 7 + k * 2.1) * 4, 2);
   }
-  for (const q of rows) { const a = run.actors[q.p]; if (a.alive) tag(g, who(q.p), X(a.x), q.y + 2); }
+  tags(g, rows.filter((q) => run.actors[q.p].alive).map((q) => ({ id: who(q.p), x: X(run.actors[q.p].x), y: q.y + 2 })));
   for (const b of run.boxes) { const k = b.at - run.t, y = 292 - Math.max(0, k) ** 1.4 * 300, x = X(b.x); if (k < -1.2 && Math.floor(clock * 8) % 2) continue; R(g, '#3a2413', x - 16, y - 27, 32, 28); R(g, '#b98548', x - 15, y - 26, 30, 26); R(g, '#d6a464', x - 15, y - 26, 30, 3); R(g, '#e8d9a8', x - 3, y - 26, 6, 26); }
   machine(g, 320 - E - 6, -1, clock, busy); machine(g, 320 + E + 6, 1, clock, busy);
   const d = run.rung ? -run.dir : run.dir, on = !run.rung || Math.floor(clock * 5) % 2; R(g, '#0c0a14', 232, 14, 176, 32); R(g, run.rung ? '#ffd23f' : '#62f0e0', 233, 15, 174, 30); R(g, '#171425', 235, 17, 170, 26);
