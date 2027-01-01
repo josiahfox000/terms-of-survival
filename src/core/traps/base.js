@@ -34,3 +34,8 @@ export function ties(list, gap = TIE) {
   }
   return out.map((g) => g.p);
 }
+// For races: finishers in order, then the living by distance, then the dead by distance.
+export function race(run, pids) {
+  const A = run.actors, pick = (f) => pids.filter((p) => f(A[p]));
+  return [...ties(pick((a) => a.done).map((p) => [p, -A[p].done])), ...ties(pick((a) => a.alive && !a.done).map((p) => [p, A[p].x]), 0), ...ties(pick((a) => !a.alive).map((p) => [p, A[p].x]), 0)];
+}

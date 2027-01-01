@@ -15,8 +15,10 @@ export function createNight({ rng = Math.random, traps, lag = () => 0 }) {
   // Every trap has a few twists. Each comes up once before any repeats, even from one night to the next.
   const bag = {};
   const twistFor = (t) => { if (!t.twists) return null; if (n.onlyTwist) return t.twists.find((x) => x.id === n.onlyTwist) || t.twists[0]; if (!bag[t.id]?.length) bag[t.id] = shuffle(t.twists); return bag[t.id].pop(); };
-  // Six rounds, spread evenly over the traps there are, never the same trap twice in a row
-  const plan = () => { const out = []; while (out.length < ROUNDS) { let s = shuffle(traps); if (traps.length > 1 && s[0] === out.at(-1)) s = [...s.slice(1), s[0]]; out.push(...s); } return out.slice(0, Math.max(ROUNDS, traps.length)); };
+  // Six rounds, never the same trap twice in a row. Traps come out of a bag too, so whatever tonight skips comes first next time.
+  let pool = [];
+  const plan = () => { const out = []; while (out.length < ROUNDS) { if (!pool.length) pool = shuffle(traps); let i = pool.findIndex((t) => !out.includes(t)); if (i < 0) i = pool.findIndex((t) => t !== out.at(-1)); if (i < 0) { if (traps.length === 1) i = 0; else { pool.push(...shuffle(traps)); continue; } } else if (out.includes(pool[i]) && traps.some((t) => !out.includes(t))) { pool.push(...shuffle(traps)); continue; } out.push(...pool.splice(i, 1)); } return shuffleApart(out); };
+  const shuffleApart = (a) => { for (let k = 0; k < 20; k++) { const s = shuffle(a); if (s.every((t, i) => !i || t !== s[i - 1])) return s; } return a; };
   let clock = 0, prev = null, base = {}, left = 0, botN = 0, picks = [], emptyAt = 0;
   const go = (phase, ms, now = clock) => { n.phase = phase; n.since = now; n.until = ms ? now + ms : 0; emit('phase', { phase }); };
   const fresh = (pid, o) => ({ pid, who: null, bot: false, on: true, off: 0, ready: false, seat: false, step: 0, sabs: SABS, picked: false, ...o });
@@ -100,7 +102,7 @@ export function createNight({ rng = Math.random, traps, lag = () => 0 }) {
   };
   const playing = (p) => !p.bot && p.on && n.run.actors[p.pid]?.alive && !n.run.actors[p.pid].done;
   const score = () => {
-    const r = n.run.ranking(); n.gained = stepsFor(r, n.double); n.place = {}; let k = 1;
+    const r = n.run.ranking(); n.gained = n.run.gains ? Object.fromEntries(Object.entries(n.run.gains()).map(([p, s]) => [p, s * (n.double ? 2 : 1)])) : stepsFor(r, n.double); for (const [pid, b] of Object.entries(n.run.bonus || {})) n.gained[pid] = (n.gained[pid] || 0) + b; n.place = {}; let k = 1;
     for (const tie of r) { for (const pid of tie) n.place[pid] = k; k += tie.length; }
     for (const [pid, s] of Object.entries(n.gained)) { const p = P.get(pid); if (p) p.step = Math.min(TRAIL, p.step + s); }
   };
@@ -168,7 +170,7 @@ export function createNight({ rng = Math.random, traps, lag = () => 0 }) {
     g: 'ts', phase: n.phase, round: n.round, rounds: n.rounds, trap: n.trap?.id || null, twist: n.twist?.name || null, starting: !!n.startAt, can: canStart(), winner: n.winner, mash: n.mash?.pids || null,
     players: all().map((p) => ({
       pid: p.pid, who: p.who, bot: p.bot, on: p.on, ready: p.ready, seat: p.seat, step: p.step, sabs: p.sabs, picked: p.picked,
-      ...(n.run?.actors[p.pid] && { out: !n.run.actors[p.pid].alive, safe: !!n.run.actors[p.pid].done, hit: n.run.actors[p.pid].strikes || 0 }),
+      ...(n.run?.actors[p.pid] && { out: !n.run.actors[p.pid].alive, safe: !!n.run.actors[p.pid].done, hit: n.run.actors[p.pid].strikes || 0, ...(n.run.actors[p.pid].hot && { hot: true }), ...(n.run.actors[p.pid].deal && !p.bot && { deal: true }) }),
       ...(['after', 'results', 'map'].includes(n.phase) && n.gained[p.pid] && { got: n.gained[p.pid], place: n.place[p.pid] }),
     })),
   });

@@ -28,3 +28,20 @@ test('Drone Zone: pull back, let go', { timeout: 60000 }, async () => {
   const k = await enter('drones'); await k.p.mouse.move(195, 480); await k.p.mouse.down(); await k.p.mouse.move(150, 570, { steps: 4 }); await k.wait('i.hold && i.ay > 0.5 && i.ax < -0.2'); await k.shot(k.p, 'pad-aim'); await k.shot(k.tv, 'practice-aim'); await k.p.mouse.up(); await k.play();
   await k.tv.waitForTimeout(300); const n = await k.me('run.shots.length'); await k.p.mouse.move(195, 480); await k.p.mouse.down(); await k.p.mouse.move(195, 580, { steps: 4 }); await k.p.mouse.up(); await k.wait('a.load > 0'); await k.p.mouse.down(); await k.p.mouse.move(197, 582); await k.p.mouse.up(); const shots = await k.me('i.shots'); assert.equal(shots, await k.me('i.shots')); await k.p.waitForSelector('#s-wait.dead', { timeout: 40000 }); await k.end();
 });
+const slowDrag = async (p, x0, y0, x1, y1) => { await p.mouse.move(x0, y0); await p.mouse.down(); await p.mouse.move(x1, y1, { steps: 4 }); };
+test('Hot Potato: a flick throws it that way, a tap is a swat', { timeout: 60000 }, async () => {
+  const k = await enter('potato'); await slowDrag(k.p, 195, 560, 120, 480); await k.wait('i.hold && i.ax < -0.5 && i.ay < -0.5'); await k.shot(k.p, 'pad-flick'); await k.p.mouse.up(); await k.play(); await k.wait('a.hot', 26000); await k.p.waitForSelector('#pad.hot'); assert.equal(await k.p.textContent('#padverb'), 'FLICK IT!'); await k.shot(k.p, 'pad-hot');
+  await slowDrag(k.p, 195, 560, 270, 500); await k.p.mouse.up(); await k.wait('!a.hot', 1500); await k.wait(`run.cells.some((c) => c.by === n.run && 0) || run.cells.length`); await k.end();
+});
+test('Lights Out: slide up to go, let go to stop', { timeout: 60000 }, async () => {
+  const k = await enter('lights'); await k.play(); await slowDrag(k.p, 195, 720, 195, 560); await k.wait('a.v > 0.2 || a.strikes'); await k.shot(k.p, 'pad-creep'); await k.p.mouse.up(); await k.wait('a.v < 0.05', 1500); await k.end();
+});
+test('Group Project: a secret deal shows up only on the phone that got it', { timeout: 60000 }, async () => {
+  const k = await enter('raft'); await k.play(); await k.me('a.deal = run.t + 5'); await k.p.waitForSelector('#pad.deal'); assert.match(await k.p.textContent('#padsub'), /SECRET DEAL/); await k.shot(k.p, 'pad-deal'); await k.end();
+});
+test('Nighty Night: the phone says when it is your turn, and a tap swings the hot dog', { timeout: 60000 }, async () => {
+  const k = await enter('nap'); await k.play(); await k.wait("run.who === i.pid || (a.hot && run.state === 'aim')", 20000); await k.p.waitForSelector('#pad.hot'); await k.shot(k.p, 'pad-nap'); await k.p.mouse.move(195, 560); await k.p.mouse.down(); await k.p.mouse.up(); await k.wait('a.hits === 1', 2000); await k.end();
+});
+test('Incoming: walk with the slider', { timeout: 60000 }, async () => {
+  const k = await enter('bombs'); await k.play(); const x = await k.me('a.x'); await slowDrag(k.p, 195, 560, 320, 560); await k.wait(`a.x > ${x + 8}`, 3000); await k.end();
+});

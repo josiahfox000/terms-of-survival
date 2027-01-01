@@ -98,3 +98,7 @@ test('with only two traps a night is still six rounds, never the same trap twice
   while (g.n.phase !== 'ending') { if (g.n.round !== r) { r = g.n.round; seen.push([g.n.trap.id, g.n.twist.id]); } g.run(50); }
   assert.equal(seen.length, 6); assert.equal(new Set(seen.map((s) => s[1])).size, 6); for (let i = 1; i < 6; i++) assert.notEqual(seen[i][0], seen[i - 1][0]);
 });
+test('with nine traps, a night is six different ones, and the three it skipped are in the next night', () => {
+  const nine = Array.from({ length: 9 }, (_, i) => stub('n' + i)), g = setup(2, 0, nine), night = () => { start(g); const ids = g.n.order.map((t) => t.id); g.until('ending'); g.run(3000); g.say('p0', { t: 'again' }); return ids; };
+  const a = night(), b = night(); assert.equal(a.length, 6); assert.equal(new Set(a).size, 6); assert.equal(new Set(b).size, 6); for (const t of nine) assert.ok(a.includes(t.id) || b.includes(t.id), `${t.id} never came up`);
+});

@@ -1,5 +1,5 @@
 // Smile! Hold to run while Poppy's eye looks away. Get caught once and it stings. Twice, and you're ash.
-import { baseRun, ties, LIMIT } from './base.js';
+import { baseRun, race, LIMIT } from './base.js';
 export const FAR = 100, SPEED = 4.3, GRACE = 1 / 3, SLIDE = 0.45, STUN = 1.5, BACK = 8;
 export default {
   id: 'smile', name: 'SMILE!', verb: 'HOLD TO RUN', control: 'hold', death: 'ash',
@@ -55,14 +55,7 @@ export default {
       }
       if (run.t >= LIMIT || pids.every((p) => !run.actors[p].alive || run.actors[p].done)) run.over = true;
     };
-    run.ranking = () => {
-      const A = run.actors, pick = (f) => pids.filter((p) => f(A[p]));
-      return [
-        ...ties(pick((a) => a.done).map((p) => [p, -A[p].done])),
-        ...ties(pick((a) => a.alive && !a.done).map((p) => [p, A[p].x]), 0),
-        ...ties(pick((a) => !a.alive).map((p) => [p, A[p].x]), 0),
-      ];
-    };
+    run.ranking = () => race(run, pids);
     return run;
   },
   // Robots react like people: usually in time, now and then a hair late.

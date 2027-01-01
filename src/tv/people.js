@@ -69,6 +69,33 @@ const DEATHS = {
     g.save(); g.translate(x, y - 34 - h); g.rotate(t * 9); drawPerson(g, id, 0, 34, 'carried', t, { shadow: false }); g.restore();
     for (let i = 0; i < 7; i++) { g.globalAlpha = Math.max(0, 0.7 - t); disc(g, '#d8d4e4', x - 16 + i * 5.5, y - rand(i) * 30 * t - 3, 4); g.globalAlpha = 1; }
   },
+  // the battery went off: a sooty statue blinks twice, then tips over
+  boom(g, id, x, y, t) {
+    if (t < 0.35) { const r = 14 + ease(t / 0.35) * 34; g.globalAlpha = 1 - t * 1.6; disc(g, '#ff8a1e', x, y - 30, r); disc(g, '#ffe14a', x, y - 30, r * 0.7); disc(g, '#fff', x, y - 30, r * 0.35); g.globalAlpha = 1; }
+    const k = Math.max(0, Math.min(1, (t - 1.05) / 0.3)); g.save(); g.translate(x, y); g.rotate(-1.5 * k * k); g.drawImage(solid(id, 'scared', '#26222c'), -OX, -OY); const shut = (t > 0.6 && t < 0.7) || (t > 0.85 && t < 0.95) || k > 0.9; for (const s of [-10, 4]) { if (shut) R(g, '#fff', s, -37, 7, 2); else { R(g, '#fff', s, -40, 7, 7); R(g, '#12080f', s + 2, -38, 3, 3); } } g.restore();
+    for (let i = 0; i < 4; i++) { const q = (t * 0.7 + i / 4) % 1; g.globalAlpha = 0.5 * (1 - q); disc(g, '#8b8993', x - 9 + i * 6 - k * 24, y - 62 * (1 - k) - 6 - q * 24, 3 + q * 4); g.globalAlpha = 1; }
+  },
+  // heard: into the sack, and out of here
+  nabbed(g, id, x, y, t) {
+    const up = ease(t / 0.3), d = Math.max(0, t - 0.55), X = x - d * d * 260, hop = t > 0.55 ? Math.abs(Math.sin(t * 13)) * 5 : 0, Y = y - hop; if (X < -40) return; if (t < 0.3) drawPerson(g, id, x, y, 'scared', t);
+    const h = 54 * up, kick = Math.sin(t * 26) * 5; for (const s of [-1, 1]) { R(g, '#12080f', X + s * 9 - 4 + kick * s, Y - 5, 9, 6); R(g, '#3a3a4a', X + s * 9 - 3 + kick * s, Y - 4, 7, 4); } disc(g, '#12080f', X, Y - 4 - h / 2, 23, h / 2 + 1); disc(g, '#a8875a', X, Y - 4 - h / 2, 21, Math.max(1, h / 2 - 1)); disc(g, '#c8a878', X - 5, Y - 6 - h / 2, 12, h / 3); R(g, '#12080f', X - 9, Y - h - 9, 18, 9); R(g, '#a8875a', X - 8, Y - h - 8, 16, 8); R(g, '#d8453c', X - 8, Y - h - 2, 16, 3);
+    if (t > 0.55) line(g, '#8a90a4', X - 8, Y - h - 5, X - 46, Y - h - 20, 4);
+  },
+  // overboard. The duck is not helping
+  splash(g, id, x, y, t) {
+    if (t < 0.4) drawPerson(g, id, x, y + t * t * 420, 'carried', t, { shadow: false }); const w = y + 34;
+    if (t > 0.25 && t < 1) for (let i = 0; i < 16; i++) { const q = t - 0.25, s = (rand(i) - 0.5) * 110; R(g, i % 3 ? '#9ad8f0' : '#fff', x + s * q * 1.6, w - (90 + rand(i, 2) * 110) * q + 230 * q * q, 4, 4); }
+    if (t > 0.9) { const b = Math.sin(t * 4) * 2, r = Math.min(1, (t - 0.9) * 4), Y = w - 12 * r + b; disc(g, '#12080f', x, Y, 13, 8); disc(g, '#ffd23f', x, Y, 11, 6); disc(g, '#12080f', x + 7, Y - 9, 8); disc(g, '#ffd23f', x + 7, Y - 9, 6); R(g, '#ff8a1e', x + 13, Y - 9, 6, 3); R(g, '#12080f', x + 8, Y - 12, 2, 2); }
+  },
+  // one enormous snore, and out the window
+  snored(g, id, x, y, t) {
+    const d = t * t * 420, X = x + d, Y = y - Math.sin(Math.min(1.6, t * 1.5)) * 70; for (let i = 0; i < 5; i++) { g.globalAlpha = Math.max(0, 0.7 - t * 0.5); R(g, '#fff', x - 40 + d * 0.6 + rand(i) * 50, y - 10 - i * 12, 26, 2); g.globalAlpha = 1; } if (X > 700) return;
+    g.save(); g.translate(X, Y - 34); g.rotate(t * 7); drawPerson(g, id, 0, 34, 'carried', t, { shadow: false }); g.restore();
+  },
+  // bye bye: a crater and two smoking shoes
+  bombed(g, id, x, y, t) {
+    disc(g, '#15100f', x, y, 24, 7); disc(g, '#3a2a24', x, y + 1, 19, 5); for (const s of [-1, 1]) { const up = Math.max(0, Math.sin(Math.min(1, t / 0.7) * Math.PI)) * 60, X = x + s * 9 + s * Math.min(1, t / 0.7) * 3, Y = y - up - 1; R(g, '#12080f', X - 6, Y - 8, 13, 9); R(g, '#8a5a34', X - 5, Y - 7, 7, 7); R(g, '#8a5a34', X - 5, Y - 4, 11, 4); R(g, '#fff', X - 5, Y - 1, 11, 1); if (t > 0.6) for (let i = 0; i < 3; i++) { const q = (t * 0.8 + i / 3 + s * 0.2 + 1) % 1; g.globalAlpha = 0.6 * (1 - q); disc(g, '#b8b4c0', X + Math.sin(q * 7) * 3, Y - 12 - q * 26, 2 + q * 3); g.globalAlpha = 1; } }
+  },
   // grabbed: up, up and away
   droned(g, id, x, y, t) {
     const h = t < 0.3 ? 0 : ((t - 0.3) ** 1.7) * 210, sx = Math.round(Math.sin(t * 7) * 6), yy = y - h; if (yy < -20) return;
