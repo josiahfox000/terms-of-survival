@@ -9,4 +9,7 @@ import * as lights from './lights.js';
 import * as raft from './raft.js';
 import * as nap from './nap.js';
 import * as bombs from './bombs.js';
-export const DRAW = { smile: smile.draw, trash: trash.draw, delivery: delivery.draw, vacuum: vacuum.draw, human: human.draw, drones: drones.draw, potato: potato.draw, lights: lights.draw, raft: raft.draw, nap: nap.draw, bombs: bombs.draw };
+import * as letters from './letters.js';
+import * as mask from './mask.js';
+import * as cliff from './cliff.js';
+export const DRAW = { smile: smile.draw, trash: trash.draw, delivery: delivery.draw, vacuum: vacuum.draw, human: human.draw, drones: drones.draw, potato: potato.draw, lights: lights.draw, raft: raft.draw, nap: nap.draw, bombs: bombs.draw, letters: letters.draw, mask: mask.draw, cliff: cliff.draw };

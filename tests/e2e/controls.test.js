@@ -45,3 +45,14 @@ test('Nighty Night: the phone says when it is your turn, and a tap swings the ho
 test('Incoming: walk with the slider', { timeout: 60000 }, async () => {
   const k = await enter('bombs'); await k.play(); const x = await k.me('a.x'); await slowDrag(k.p, 195, 560, 320, 560); await k.wait(`a.x > ${x + 8}`, 3000); await k.end();
 });
+test('Last Words: trace a real word with a finger and it counts', { timeout: 60000 }, async () => {
+  const k = await enter('letters'); await k.shot(k.p, 'pad-teach-letters'); await k.play(); const path = await k.me("[...run.words.entries()].sort((a, b) => b[0].length - a[0].length)[0][1]"), word = await k.me(`${JSON.stringify(path)}.map((i) => run.board[i]).join('')`);
+  const at = await k.p.evaluate((P) => { const b = document.getElementById('pad').getBoundingClientRect(), w = b.width, h = b.height, s = Math.min((w - 24) / 5, (h * 0.66) / 5), cs = getComputedStyle(document.getElementById('pad')); return P.map((i) => [b.left + (w - s * 5) / 2 + ((i % 5) + 0.5) * s, b.top + h - s * 5 - 22 + (Math.floor(i / 5) + 0.5) * s]); }, path);
+  await k.p.mouse.move(...at[0]); await k.p.mouse.down(); for (const q of at.slice(1)) await k.p.mouse.move(...q, { steps: 5 }); await k.shot(k.p, 'pad-letters'); await k.p.mouse.up(); await k.wait(`a.best && a.best.w === ${JSON.stringify(word)}`, 2500); await k.p.waitForFunction((w) => document.getElementById('padverb').textContent === `BEST: ${w}`, word); await k.end();
+});
+test('Breathe Easy: drag walks, tap jumps, the button punches', { timeout: 60000 }, async () => {
+  const k = await enter('mask'); await k.play(); const x = await k.me('a.x'), dir = x > 320 ? -1 : 1; await slowDrag(k.p, 120, 500, 120 + dir * 60, 500); await k.wait(`Math.abs(a.x - ${x}) > 15`, 2500); await k.shot(k.p, 'pad-brawl'); await k.p.mouse.up(); await k.wait('a.ground && run.t > a.stun'); await k.p.mouse.move(120, 500); await k.p.mouse.down(); await k.p.mouse.up(); await k.wait('!a.ground', 1500); await k.wait('run.t > a.stun'); const n = await k.me('i.shots'); await k.p.mouse.move(300, 735); await k.p.mouse.down(); await k.p.mouse.up(); await k.wait(`i.shots === ${n + 1} && a.punch > 0`, 1500); await k.end();
+});
+test('Self Driving: a tap hits the brakes', { timeout: 60000 }, async () => {
+  const k = await enter('cliff'); await k.play(); await k.wait("run.state === 'go' && a.x > 50", 9000); await k.p.mouse.move(195, 500); await k.p.mouse.down(); await k.p.mouse.up(); await k.wait('a.braked && a.gap > 5 && a.gap < 50', 1500); await k.end();
+});

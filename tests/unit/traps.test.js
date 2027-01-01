@@ -1,3 +1,4 @@
+import './dict.js';
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { TRAPS, trapById } from '../../src/core/traps/index.js';

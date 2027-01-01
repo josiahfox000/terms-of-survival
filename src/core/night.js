@@ -6,9 +6,10 @@ export const MAX = 8, MIN = 2, ROUNDS = 6;
 // how long each part of the night lasts, in ms
 export const MS = { go: 3000, intro: 18000, teach: 10000, count: 3000, after: 2000, results: 5500, map: 4500, sabotage: 12000, sabhit: 2400, sabrest: 1000, mashwait: 3000, mash: 5000, forget: 20000, empty: 120000 };
 const STEP = 1 / 60, FAST = 6;
-export function createNight({ rng = Math.random, traps, lag = () => 0 }) {
+export function createNight({ rng = Math.random, traps: every, lag = () => 0 }) {
+  let traps = every, said = {};
   const P = new Map();
-  const n = { phase: 'lobby', players: P, round: -1, rounds: traps.length, trap: null, run: null, double: false, twist: null, order: [], hits: [], gained: {}, place: {}, winner: null, mash: null, ev: [], since: 0, until: 0, startAt: 0, wantBots: 0, only: null };
+  const n = { phase: 'lobby', players: P, round: -1, rounds: every.length, trap: null, run: null, double: false, twist: null, order: [], hits: [], gained: {}, place: {}, winner: null, mash: null, ev: [], since: 0, until: 0, startAt: 0, wantBots: 0, only: null };
   const all = () => [...P.values()], people = () => all().filter((p) => !p.bot), bots = () => all().filter((p) => p.bot), seated = () => all().filter((p) => p.seat);
   const emit = (k, o = {}) => n.ev.push({ k, ...o });
   const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(rng() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -59,7 +60,8 @@ export function createNight({ rng = Math.random, traps, lag = () => 0 }) {
       p.picked = true;
       if (m.to !== null) picks.push({ from: pid, to: m.to });
       emit('picked', { pid });
-    } else if (m.t === 'again' && n.phase === 'ending' && clock - n.since > 2000) n.lobby();
+    } else if (m.t === 'word' && n.phase === 'play' && Array.isArray(m.path)) said[pid] = m.path.slice(0, 30);
+    else if (m.t === 'again' && n.phase === 'ending' && clock - n.since > 2000) n.lobby();
   };
   n.presence = (pid, on, now) => { const p = P.get(pid); if (!p || p.on === on) return; p.on = on; p.off = on ? 0 : now; emit(on ? 'back' : 'drop', { pid }); };
   n.lobby = () => {
@@ -83,19 +85,20 @@ export function createNight({ rng = Math.random, traps, lag = () => 0 }) {
     go('teach', MS.teach);
   };
   const begin = () => {
+    traps = every.filter((t) => t.ready?.() !== false); // the spelling game sits out if its word list didn't load
     for (const p of all()) { p.seat = p.bot || (p.on && p.ready && !!p.who); p.step = 0; p.sabs = SABS; }
-    n.order = n.only ? [traps.find((t) => t.id === n.only)] : plan(); n.rounds = n.order.length; n.round = -1;
+    n.order = n.only ? [every.find((t) => t.id === n.only)] : plan(); n.rounds = n.order.length; n.round = -1;
     go('intro', MS.intro);
   };
   // n.tick's inputs are running totals; a trap wants to know what is new since the last step
   const news = (inputs) => {
-    const out = {};
+    const out = {}, W = said; said = {};
     for (const p of seated()) {
       if (!n.run.actors[p.pid]) continue;
       if (p.bot || !p.on) { out[p.pid] = { ...idle(), ...n.trap.bot(n.run, p.pid, rng) }; base[p.pid] = null; continue; }
       const i = inputs[p.pid], b = (base[p.pid] ||= { taps: i?.taps || 0, swipes: i?.swipes || 0, shots: i?.shots || 0 });
-      if (!i) { out[p.pid] = idle(); base[p.pid] = null; continue; }
-      out[p.pid] = { hold: i.hold, tilt: i.tilt || 0, taps: Math.max(0, (i.taps || 0) - b.taps), swipe: (i.swipes || 0) > b.swipes ? i.dir : null, shot: (i.shots || 0) > b.shots ? { ax: i.ax, ay: i.ay } : null, ax: i.ax, ay: i.ay };
+      if (!i) { out[p.pid] = { ...idle(), ...(W[p.pid] && { word: W[p.pid] }) }; base[p.pid] = null; continue; }
+      out[p.pid] = { hold: i.hold, tilt: i.tilt || 0, taps: Math.max(0, (i.taps || 0) - b.taps), swipe: (i.swipes || 0) > b.swipes ? i.dir : null, shot: (i.shots || 0) > b.shots ? { ax: i.ax, ay: i.ay } : null, ax: i.ax, ay: i.ay, ...(W[p.pid] && { word: W[p.pid] }) };
       Object.assign(b, { taps: i.taps || 0, swipes: i.swipes || 0, shots: i.shots || 0 });
     }
     return out;
@@ -167,10 +170,10 @@ export function createNight({ rng = Math.random, traps, lag = () => 0 }) {
   n.drain = () => n.ev.splice(0);
   // What the phones are told. Never who picked whom.
   n.view = () => ({
-    g: 'ts', phase: n.phase, round: n.round, rounds: n.rounds, trap: n.trap?.id || null, twist: n.twist?.name || null, starting: !!n.startAt, can: canStart(), winner: n.winner, mash: n.mash?.pids || null,
+    g: 'ts', phase: n.phase, round: n.round, rounds: n.rounds, trap: n.trap?.id || null, twist: n.twist?.name || null, starting: !!n.startAt, can: canStart(), winner: n.winner, mash: n.mash?.pids || null, ...(n.run?.board && n.phase === 'play' && { board: n.run.board.join(''), gold: n.run.gold, open: n.run.state === 'go' }),
     players: all().map((p) => ({
       pid: p.pid, who: p.who, bot: p.bot, on: p.on, ready: p.ready, seat: p.seat, step: p.step, sabs: p.sabs, picked: p.picked,
-      ...(n.run?.actors[p.pid] && { out: !n.run.actors[p.pid].alive, safe: !!n.run.actors[p.pid].done, hit: n.run.actors[p.pid].strikes || 0, ...(n.run.actors[p.pid].hot && { hot: true }), ...(n.run.actors[p.pid].deal && !p.bot && { deal: true }) }),
+      ...(n.run?.actors[p.pid] && { out: !n.run.actors[p.pid].alive, safe: !!n.run.actors[p.pid].done, hit: n.run.actors[p.pid].strikes || 0, ...(n.run.actors[p.pid].hot && { hot: true }), ...(n.run.actors[p.pid].deal && !p.bot && { deal: true }), ...(n.run.actors[p.pid].tell && !p.bot && { tell: n.run.actors[p.pid].tell }) }),
       ...(['after', 'results', 'map'].includes(n.phase) && n.gained[p.pid] && { got: n.gained[p.pid], place: n.place[p.pid] }),
     })),
   });

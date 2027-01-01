@@ -96,6 +96,22 @@ const DEATHS = {
   bombed(g, id, x, y, t) {
     disc(g, '#15100f', x, y, 24, 7); disc(g, '#3a2a24', x, y + 1, 19, 5); for (const s of [-1, 1]) { const up = Math.max(0, Math.sin(Math.min(1, t / 0.7) * Math.PI)) * 60, X = x + s * 9 + s * Math.min(1, t / 0.7) * 3, Y = y - up - 1; R(g, '#12080f', X - 6, Y - 8, 13, 9); R(g, '#8a5a34', X - 5, Y - 7, 7, 7); R(g, '#8a5a34', X - 5, Y - 4, 11, 4); R(g, '#fff', X - 5, Y - 1, 11, 1); if (t > 0.6) for (let i = 0; i < 3; i++) { const q = (t * 0.8 + i / 3 + s * 0.2 + 1) % 1; g.globalAlpha = 0.6 * (1 - q); disc(g, '#b8b4c0', X + Math.sin(q * 7) * 3, Y - 12 - q * 26, 2 + q * 3); g.globalAlpha = 1; } }
   },
+  // graded: one very large rubber stamp
+  flunked(g, id, x, y, t) {
+    const hit = 0.35, up = t < hit ? (1 - t / hit) * 150 : t < 0.75 ? 0 : (t - 0.75) * 420, flat = t < hit ? 1 : 0.2; drawPerson(g, id, x, y, 'scared', 0, { sx: flat < 1 ? 1.5 : 1, sy: flat, shadow: t < hit });
+    if (t > hit) { const s = '#d8453c', q = y - 12; R(g, '#fff', x - 13, q - 14, 26, 24); R(g, '#d8453c', x - 13, q - 14, 26, 2); R(g, '#d8453c', x - 13, q + 8, 26, 2); R(g, '#d8453c', x - 13, q - 14, 2, 24); R(g, '#d8453c', x + 11, q - 14, 2, 24); R(g, s, x - 5, q - 9, 4, 15); R(g, s, x - 5, q - 9, 11, 4); R(g, s, x - 5, q - 3, 8, 4); }
+    if (up < 300) { const Y = y - 12 - up; R(g, '#12080f', x - 25, Y - 15, 50, 16); R(g, '#8a2a24', x - 24, Y - 14, 48, 14); R(g, '#12080f', x - 10, Y - 46, 20, 32); R(g, '#a06a3c', x - 9, Y - 45, 18, 31); disc(g, '#12080f', x, Y - 50, 16, 11); disc(g, '#c8884c', x, Y - 50, 14, 9); }
+  },
+  // took a deep breath: swells up green, then goes off like a balloon
+  gassed(g, id, x, y, t) {
+    const k = Math.min(1, t / 0.75); if (t < 0.8) { const s = 1 + k * 0.45, p = solid(id, 'scared', '#7ac83c'); drawPerson(g, id, x, y - k * 22, 'scared', t, { sx: s, sy: 1 + k * 0.12 }); g.globalAlpha = 0.15 + k * 0.4; g.drawImage(p, x - Math.round(OX * s), y - k * 22 - Math.round(OY * (1 + k * 0.12)), Math.round(W * s), Math.round(H * (1 + k * 0.12))); g.globalAlpha = 1; return; }
+    const q = t - 0.8, X = x + Math.sin(q * 11) * 90 * Math.min(1, q * 2), Y = y - 30 - q * 260 + Math.cos(q * 13) * 40; if (Y > -40) { for (let i = 1; i < 6; i++) { const z = q - i * 0.035; if (z < 0) continue; g.globalAlpha = 0.5 - i * 0.07; disc(g, '#b8ff5a', x + Math.sin(z * 11) * 90 * Math.min(1, z * 2), y - 30 - z * 260 + Math.cos(z * 13) * 40, 4 + i); g.globalAlpha = 1; } g.save(); g.translate(X, Y); g.rotate(q * 15); const s = Math.max(0.35, 1 - q * 0.6); g.scale(s, s); drawPerson(g, id, 0, 34, 'carried', t, { shadow: false }); g.restore(); }
+  },
+  // recalled: the seat is a spring. The warranty does not cover this
+  recalled(g, id, x, y, t) {
+    const h = t * 300 - t * t * 30, c = byId[id].color; R(g, '#12080f', x - 33, y - 17, 62, 15); R(g, c, x - 32, y - 16, 60, 12); R(g, '#fff', x - 32, y - 16, 60, 2); for (const s of [-19, 15]) { disc(g, '#12080f', x + s, y - 2, 7); disc(g, '#8a90a4', x + s, y - 2, 3); } const n = Math.min(34, h / 4); for (let i = 0; i < 6; i++) line(g, '#8a90a4', x - 11 + (i % 2) * 14, y - 17 - (i * n) / 6, x + 3 - (i % 2) * 14, y - 17 - ((i + 1) * n) / 6, 2);
+    if (h < 400) { g.save(); g.translate(x - 4, y - 30 - h); g.rotate(t * 5); drawPerson(g, id, 0, 34, 'carried', t, { shadow: false }); g.restore(); }
+  },
   // grabbed: up, up and away
   droned(g, id, x, y, t) {
     const h = t < 0.3 ? 0 : ((t - 0.3) ** 1.7) * 210, sx = Math.round(Math.sin(t * 7) * 6), yy = y - h; if (yy < -20) return;

@@ -5,6 +5,7 @@ import { createPads } from '../net/input.js';
 import { createNight } from '../core/night.js';
 import { TRAPS } from '../core/traps/index.js';
 import { createTalker, LINES, lineAt, clips } from '../core/lines.js';
+import { loadWords } from '../core/words.js';
 import { LIMIT } from '../core/traps/base.js';
 import * as voice from './voice.js';
 import { DRAW } from './traps/index.js';
@@ -50,11 +51,11 @@ const sounds = { count: null };
 function events() {
   for (const e of n.drain()) {
     if (e.k === 'join' || e.k === 'late') sfx('join'); else if (e.k === 'pick' || e.k === 'ready' || e.k === 'picked') sfx('blip'); else if (e.k === 'back') speak('back', n.nameOf(e.pid));
-    else if (e.k === 'run') { const x = e.e; if (x.k === 'eye') sfx(n.twist?.id === 'opposite' ? { watch: 'away', away: 'watch' }[x.s] || x.s : x.s); if (x.k === 'beat') sfx(x.s); if (['turn', 'bump', 'bonk', 'grow', 'swap', 'hop', 'ask', 'mark', 'shoot', 'pop', 'gust', 'cell', 'toss', 'catch', 'swat', 'blast', 'squeak', 'flash', 'thunder', 'swell', 'thud', 'deal', 'paid', 'turnof', 'swing', 'slap', 'yawn', 'asleep', 'launch', 'whistle', 'blasts'].includes(x.k)) sfx(x.k); if (x.k === 'pop') n.run.pops?.push({ ...x }); if (x.k === 'asleep' || x.k === 'paid') speak(x.k, n.nameOf(x.pid)); if (x.k === 'deal') speak('deal', '', { soft: true }); if (x.k === 'zap') { sfx('zap'); speak('zap', n.nameOf(x.pid), { soft: true }); } if (x.k === 'safe') sfx('safe'); if (x.k === 'die') { sfx(x.death); speak(x.death, n.nameOf(x.pid), { soft: true }); } }
+    else if (e.k === 'run') { const x = e.e; if (x.k === 'eye') sfx(n.twist?.id === 'opposite' ? { watch: 'away', away: 'watch' }[x.s] || x.s : x.s); if (x.k === 'beat') sfx(x.s); if (['turn', 'bump', 'bonk', 'grow', 'swap', 'hop', 'ask', 'mark', 'shoot', 'pop', 'gust', 'cell', 'toss', 'catch', 'swat', 'blast', 'squeak', 'flash', 'thunder', 'swell', 'thud', 'deal', 'paid', 'turnof', 'swing', 'slap', 'yawn', 'asleep', 'launch', 'whistle', 'blasts', 'found', 'swapped', 'tick', 'bell', 'grab', 'punch', 'rev', 'brake', 'over', 'score'].includes(x.k)) sfx(x.k); if (x.k === 'pop') n.run.pops?.push({ ...x }); if (x.k === 'asleep' || x.k === 'paid') speak(x.k, n.nameOf(x.pid)); if (x.k === 'over') speak('over', n.nameOf(x.pid), { soft: true }); if (x.k === 'deal') speak('deal', '', { soft: true }); if (x.k === 'zap') { sfx('zap'); speak('zap', n.nameOf(x.pid), { soft: true }); } if (x.k === 'safe') sfx('safe'); if (x.k === 'die') { sfx(x.death); speak(x.death, n.nameOf(x.pid), { soft: true }); } }
     else if (e.k === 'phase') {
       lastCount = -1;
       if (e.phase === 'lobby') { quiet(); say = createTalker(); }
-      if (e.phase === 'teach') { quiet(); preview = null; voice.preload(mine(new RegExp(`^(${n.trap.death}${{ nap: '|asleep', raft: '|deal|paid' }[n.trap.id] || ''})-\\d`))); if (n.double) speak('double'); speak(`${n.trap.id}-${n.twist.id}`, '', { after: true }); }
+      if (e.phase === 'teach') { quiet(); preview = null; voice.preload(mine(new RegExp(`^(${n.trap.death}${{ nap: '|asleep', raft: '|deal|paid', cliff: '|over' }[n.trap.id] || ''})-\\d`))); if (n.double) speak('double'); speak(`${n.trap.id}-${n.twist.id}`, '', { after: true }); }
       if (e.phase === 'results') { const top = Object.keys(n.place).filter((p) => n.place[p] === 1); if (top.length > 1) speak('tie', '', { after: true }); else speak('results', n.nameOf(top[0]), { after: true }); }
       if (e.phase === 'intro') { quiet(); introAt = -1; voice.preload(mine(/^(intro|zap|results|ending|tie|double|sabotage|nosab|mashoff)-\d/)); }
       if (e.phase === 'sabotage') speak('sabotage');
@@ -100,5 +101,6 @@ $('bar').addEventListener('click', () => document.activeElement?.blur());
 addEventListener('keydown', (e) => { if (e.repeat) return; const k = e.key.toLowerCase(); if (mode === 'title') { if (k === ' ' || k === 'enter') { e.preventDefault(); begin(); } return; } if (k === ' ') { e.preventDefault(); if (L) { if (!L.done) tapLag(); } else n.skip(); } else if (k === '+' || k === '=') n.addBots(1); else if (k === '-') n.addBots(-1); else if (k === 'm') $('b-mute').click(); else if (k === 'f') full(); else if (k === 'l' && !(L && !L.done)) startLag(); });
 let hide; addEventListener('mousemove', () => { document.body.classList.add('show'); clearTimeout(hide); hide = setTimeout(() => document.body.classList.remove('show'), 2500); });
 const wake = () => navigator.wakeLock?.request('screen').catch(() => {}); document.addEventListener('visibilitychange', () => !document.hidden && wake()); wake();
+const words = fetch('words.txt').then((r) => (r.ok ? r.text() : Promise.reject(r.status))).then(loadWords).catch((e) => console.warn('no word list, so no spelling game', e));
 const f = new FontFace('PS2P', 'url(pixel.woff2)');
-f.load().then((x) => document.fonts.add(x)).catch(() => {}).finally(() => { if (demo) { mode = 'night'; $('go').hidden = true; window.__ts = { n, pads }; n.demo(demo); } requestAnimationFrame(frame); });
+f.load().then((x) => document.fonts.add(x)).catch(() => {}).finally(() => { if (demo) words.then(() => { mode = 'night'; $('go').hidden = true; window.__ts = { n, pads }; n.demo(demo); }); requestAnimationFrame(frame); });
