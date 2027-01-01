@@ -1,5 +1,5 @@
 """Poppy's voice: records every line in src/core/lines.js into web/voice. Free Kokoro voice, made ahead, nothing live.
-Usage: make_voice.py <folder with kokoro.onnx and voices.bin> [shard shards] [only files starting with...]"""
+Usage: make_voice.py <folder with kokoro.onnx and voices.bin> [shard shards] [only files starting with...]. NEW=1 skips lines already recorded."""
 import sys, json, subprocess, os, numpy as np
 import onnxruntime as ort
 from kokoro_onnx import Kokoro
@@ -10,6 +10,7 @@ k = Kokoro.from_session(ort.InferenceSession(f'{M}/kokoro.onnx', o, providers=['
 os.makedirs('web/voice', exist_ok=True)
 for i, (name, text) in enumerate(clips):
     if i % shards != shard or (only and not name.startswith(only)): continue
+    if os.environ.get('NEW') and os.path.exists(f'web/voice/{name}.mp3'): continue
     x, sr = k.create(text, voice='af_heart', speed=1.08, lang='en-us')
     on = np.where(np.abs(x) > 0.01)[0]; x = x[max(0, on[0] - 400):on[-1] + 2400]
     x = x / np.abs(x).max() * 0.9
