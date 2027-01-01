@@ -1,0 +1,18 @@
+# Terms of Survival
+
+A family party game for 2 to 8 people. The game is on the TV and everyone's phone is their controller. Poppy, the sweet home assistant, has ended the world. Every mini game is one of her traps, and only one of you makes it to the bunker.
+
+## Playing
+1. Open the game website on a laptop plugged into the TV (an HDMI cable beats casting, which can lag). Click to start.
+2. Everyone scans the QR code, picks who they are and taps READY. Short on people? Add robots with **+ / -**.
+3. Survive. Last longer, move further. Between traps, secretly pick somebody to knock back two steps. You get two a night.
+
+Host keys: **Space** skips, **+ / -** robots, **L** lag check, **M** mute, **F** full screen. Move the mouse for buttons.
+
+## Developer notes
+- `npm test` runs the rules, `npm run e2e` plays a night with a TV and phones, `npm run build` builds `dist/`.
+- `?net=local` runs without Firebase, with phones as tabs in the same browser. `?bots=8` watches robots play, `&trap=smile` jumps to one trap. `dev/shots.mjs` takes pictures of them.
+- `src/core` is the rules (no drawing), `src/core/traps` the mini games, `src/tv` the screen, `src/phone` the controller, `src/net` the connection.
+- Heads are shrunk from `art/originals` by `tools/make_heads.py`. Faces are never redrawn by hand. Bodies are drawn in `src/tv/sprite.js`.
+- Shares Deep Spot's Firebase project and its published rules (`database.rules.json` is a copy). Rooms are prefixed `TS-`.
+- The plan is in `docs/superpowers`.

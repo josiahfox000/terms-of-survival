@@ -1,11 +1,11 @@
-// A whole night on the real pages: one TV, three phones and a robot, joined by the same-browser link.
+// A whole night on the real pages: one TV, three phones and a robot, joined by the same-browser link (EMU=1: the Firebase emulators, with the real rules).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { stage, SHOT } from './helpers.js';
 test('join, play both traps, sabotage, finish, play again', { timeout: 120000 }, async () => {
   const s = await stage(), shot = (p, n) => p.screenshot({ path: `${SHOT}${n}.png` });
   try {
-    const tv = await s.page('tv', { width: 1280, height: 720 }, '?net=local'); await tv.waitForTimeout(500); await shot(tv, 'title'); await tv.keyboard.press(' ');
+    const tv = await s.page('tv', { width: 1280, height: 720 }, process.env.EMU ? '?emu=1' : '?net=local'); await tv.waitForTimeout(500); await shot(tv, 'title'); await tv.keyboard.press(' ');
     await tv.waitForFunction(() => window.__ts?.url); const url = await tv.evaluate(() => window.__ts.url), phase = () => tv.evaluate(() => window.__ts.n.phase);
     const until = (ph) => tv.waitForFunction((x) => window.__ts.n.phase === x, ph, { timeout: 70000 });
     const phones = []; for (const [i, who] of ['josiah', 'chloe', 'hutch'].entries()) { const p = await s.page('phone' + i, { width: 390, height: 844 }, url); phones.push(p); await p.click(`.card[data-id=${who}]`); await p.waitForSelector(`.card.mine[data-id=${who}]`); }

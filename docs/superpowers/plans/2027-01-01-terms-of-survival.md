@@ -26,7 +26,7 @@
 2. Everybody dies in the same tick: all tie, the trap ends, scores are valid (Task 2).
 3. iPhone refuses motion access, or reports none: slider appears, Delivery stays playable (Task 7).
 4. A victim at step 0, or hit by three people at one stop: never below 0, never more than 4 lost (Task 2).
-5. TV tab is hidden or stutters: a long frame is cut to 50 ms steps, capped at 250 ms, so nobody dies from one giant step (Task 4).
+5. TV tab is hidden or stutters: a long frame counts as at most 250 ms, in 1/60 s steps, so nobody dies from one giant step (Task 3, `night.js`).
 
 ## Shared shapes
 
@@ -37,6 +37,7 @@
 //   control = 'hold'|'mash'|'tilt'|'tap'|'swipe'|'aim'
 // run: { t, over, ev:[], actors:{pid:{alive,diedAt,x,y,...}}, step(dt, inputs), ranking() -> [[pid,...],...] best first, ties grouped }
 ```
+Phones send those running totals; `night.js` turns them into what is new each step, so a trap's `step` and `bot` use `{ hold, tilt, taps:new, swipe:dir|null, shot:{ax,ay}|null }`.
 `taps`, `swipes` and `shots` are counters that only go up, so a lost message never loses a press.
 
 ---
