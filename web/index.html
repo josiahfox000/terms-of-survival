@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <script>
       // A phone that scanned the TV, or typed the address: straight to the controller.
-      if (/[?&]r=[A-Za-z]{4}\b/.test(location.search) || (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600 && !/bots=/.test(location.search))) location.replace('play.html' + location.search);
+      if (/[?&]r=[A-Za-z]{4}\b/.test(location.search) || (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 600 && !/bots=|solo=/.test(location.search))) location.replace('play.html' + location.search);
     </script>
     <title>Terms of Survival</title>
     <link rel="icon" href="icon.png" />

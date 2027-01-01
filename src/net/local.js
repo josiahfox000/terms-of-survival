@@ -24,7 +24,10 @@ export async function openHost(code) {
   };
   return {
     start() {
+      let at = Date.now();
       setInterval(() => {
+        const now = Date.now(), froze = now - at > 3000; at = now; // the whole page was asleep, so nobody left
+        if (froze) { for (const p in seen) seen[p] = now; return; }
         for (const p in seen) if (Date.now() - seen[p] > 5000) mark(p, false);
       }, 1000);
     },

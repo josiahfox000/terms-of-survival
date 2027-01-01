@@ -5,11 +5,14 @@ A family party game for 2 to 8 people. The game is on the TV and everyone's phon
 ## Playing
 1. Open the game website on a laptop plugged into the TV (an HDMI cable beats casting, which can lag). Click to start.
 2. Everyone scans the QR code, picks who they are and taps READY. Short on people? Add robots with **+ / -**.
-3. Survive. Last longer, move further. Between traps, secretly pick somebody to knock back two steps. You get two a night.
+3. Survive. Last longer, move further. Between traps, secretly pick somebody to knock back three steps. You get three a night.
+
+No TV? Open the site on a phone and tap **NO TV? PLAY SOLO ON THIS PHONE**: the game on top, controls underneath, you against robots.
 
 Host keys: **Space** skips, **+ / -** robots, **L** lag check, **M** mute, **F** full screen. Move the mouse for buttons.
 
 ## Developer notes
+- `web/solo.html` is one phone without a TV: the TV page and the controller page in two frames, joined by the same-browser link. `solo.html?trap=nap` tries one trap.
 - `npm test` runs the rules, `npm run e2e` plays a night with a TV and phones, `npm run build` builds `dist/`.
 - `?net=local` runs without Firebase, with phones as tabs in the same browser. `?bots=8` watches robots play, `&trap=smile` jumps to one trap and `&twist=opposite` to one twist. `dev/shots.mjs` takes pictures of them.
 - `src/core` is the rules (no drawing), `src/core/traps` the mini games, `src/tv` the screen, `src/phone` the controller, `src/net` the connection.

@@ -4,13 +4,15 @@ import { pack, blank } from '../net/input.js';
 import { FAMILY, byId } from '../core/family.js';
 import { trapById } from '../core/traps/index.js';
 import { createTalker } from '../core/lines.js';
+import { GOAL } from '../core/goals.js';
 import { createTilt } from './tilt.js';
-const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), say = createTalker(), tilt = createTilt();
+const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), solo = q.has('solo'), say = createTalker(), tilt = createTilt();
 const keep = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : sessionStorage.setItem(k, v); } catch { return null; } };
 let net = null, room = null, me = null, code0 = '', asked = 0, slow, deadLine = '', wasOut = false, wasHot = false, wasDeal = false, wasHit = 0, control = null;
 const show = (id) => { for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id; if (id !== 's-pad') letGo(); };
 const text = (id, s) => { if ($(id).textContent !== s) $(id).textContent = s; };
 const face = (el, src) => { if (el.getAttribute('src') !== src) el.src = src; };
+if (solo) document.documentElement.classList.add('solo');
 $('code').value = (q.get('r') || keep('ts-in') || '').toUpperCase();
 $('join').onsubmit = (e) => { e.preventDefault(); $('code').blur(); join(); };
 async function join() {
@@ -48,7 +50,7 @@ function onRoom(r) {
     if (Date.now() - asked > 2500) { asked = Date.now(); net.send({ t: 'join' }); }
     return void setTimeout(() => !me && room && onRoom(room), 3000);
   }
-  clearTimeout(slow); keep('ts-in', code0); paint();
+  clearTimeout(slow); if (!solo) keep('ts-in', code0); paint();
 }
 const wait = (a, b, dead = false) => { show('s-wait'); $('s-wait').classList.toggle('dead', dead); face($('waitface'), `faces/${me.who}.webp`); text('wait1', a); text('wait2', b); $('again').hidden = room.phase !== 'ending'; };
 // A list of people to tap: who to snitch on, or who you think wins this one
@@ -63,22 +65,22 @@ function paint() {
     for (const b of $('grid').children) { const o = r.players.find((p) => p.who === b.dataset.id && mine(p)) || r.players.find((p) => p.who === b.dataset.id); b.classList.toggle('mine', mine(o)); b.classList.toggle('taken', !!o && !o.bot && o.on && !mine(o)); b.querySelector('i').textContent = mine(o) ? 'YOU' : !o ? '' : o.bot ? 'ROBOT' : o.on ? 'TAKEN' : 'AWAY'; }
     $('grid').classList.toggle('locked', me.ready); const n = r.players.filter((p) => p.bot).length; text('nbots', String(n)); $('bots').hidden = late; $('less').disabled = !n; $('more').disabled = r.players.length >= 8;
     const R = $('ready'); R.hidden = late; R.disabled = !me.who; R.classList.toggle('on', me.ready); text('ready', !me.who ? 'PICK SOMEBODY' : me.ready ? 'READY! TAP TO CHANGE' : 'READY');
-    text('sub', late ? (me.who ? "You're in at the next trap!" : 'A game is on. Pick somebody to jump in') : !me.ready ? '' : r.starting ? 'Here we go...' : r.players.length < 2 ? 'Add a robot, or wait for somebody' : 'Waiting for everybody'); return;
+    text('sub', late ? (me.who ? "You're in at the next trap!" : 'A game is on. Pick somebody to jump in') : !me.ready ? '' : r.starting ? 'Here we go...' : r.players.length < 2 ? solo ? 'Add a robot so you have somebody to beat' : 'Add a robot, or wait for somebody' : 'Waiting for everybody'); return;
   }
   const T = trapById[r.trap];
   if (me.out && !wasOut) { deadLine = say(T.death, f.name).text; navigator.vibrate?.([80, 60, 200]); } wasOut = !!me.out; if (me.hit > wasHit && !me.out) navigator.vibrate?.([120, 60, 120]); wasHit = me.hit || 0;
   if (['teach', 'count', 'play'].includes(ph)) { if (me.out) { if (me.mayBet) return people('WHO WINS THIS?', 'You died. Guess right and you get +2 steps.', r.players.filter((p) => p.seat && !p.out), 'bet'); return me.bet ? wait('BET PLACED', 'Now cheer like you mean it', true) : wait('YOU DIED', deadLine, true); } if (me.safe) return wait('YOU MADE IT!', 'Watch everybody else sweat'); const play = ph === 'play', hot = play && !!me.hot; if (hot && !wasHot) navigator.vibrate?.([60, 40, 60]); wasHot = hot; if (play && me.deal && !wasDeal) navigator.vibrate?.(30); wasDeal = play && !!me.deal;
     const verb = T.control === 'tilt' && tilt.mode !== 'tilt' ? 'SLIDE TO WALK' : play && T.id === 'nap' ? (hot ? 'YOUR TURN! TAP!' : 'WAIT...') : play && T.id === 'letters' ? (me.tell?.best ? `BEST: ${me.tell.best}` : 'FIND A WORD') : play && T.id === 'mask' ? (hot ? 'RUN!' : 'GET THE MASK') : play && T.id === 'potato' ? (hot ? 'FLICK IT!' : 'TAP TO SWAT') : T.verb;
-    pad(T.control, verb, ph === 'teach' ? 'Try it now' : ph === 'count' ? 'Get ready...' : me.deal ? "SECRET DEAL: if somebody else falls in right now, you get +2 steps" : me.hit ? 'LAST CHANCE!' : T.id === 'letters' ? (r.open === false ? 'Time is up! Look at the TV' : me.tell?.say || r.twist) : T.id === 'mask' ? `${me.tell?.pts || 0} points` : T.id === 'nap' ? (hot ? 'Right is a wallop, left is a love tap' : 'Somebody else has the hot dog') : r.twist || ''); P.classList.toggle('hot', hot); P.classList.toggle('deal', wasDeal); return; }
+    pad(T.control, verb, ph === 'teach' ? (solo ? `${GOAL[T.id]} ${T.twists.find((w) => w.name === r.twist)?.tip || ''}` : 'Try it now') : ph === 'count' ? 'Get ready...' : me.deal ? "SECRET DEAL: if somebody else falls in right now, you get +2 steps" : me.hit ? 'LAST CHANCE!' : T.id === 'letters' ? (r.open === false ? 'Time is up! Look up' : me.tell?.say || r.twist) : T.id === 'mask' ? `${me.tell?.pts || 0} points` : T.id === 'nap' ? (hot ? 'Right is a wallop, left is a love tap' : 'Somebody else has the hot dog') : r.twist || ''); P.classList.toggle('hot', hot); P.classList.toggle('deal', wasDeal); return; }
   if (ph === 'mashoff' && r.mash?.includes(me.pid)) return pad('mash', 'MASH!', 'Break the tie');
   if (ph === 'sabotage') {
-    if (me.picked) return wait('SHHH...', 'Watch the TV'); if (!me.sabs) return wait('ALL OUT', 'You used up your snitches');
+    if (me.picked) return wait('SHHH...', solo ? 'Act natural' : 'Watch the TV'); if (!me.sabs) return wait('ALL OUT', 'You used up your snitches');
     const last = r.near; people(last ? 'LAST CHANCE!' : 'SNITCH ON...', `${last ? 'Use it or lose it' : `${me.sabs} left tonight`}. They slide back 3 steps.`, r.players.filter((p) => p.seat && p.pid !== me.pid), 'sab'); return;
   }
   if (ph === 'ending') return r.winner === me.pid ? wait('YOU LIVED!', 'No wifi, but still') : wait('NOT YOU', 'Poppy thanks you for your feedback', true);
   if (ph === 'sprint') return wait('RUN FOR IT!', 'The bunker door is closing');
   if (me.got) return wait(['', '1ST', '2ND', '3RD', '4TH', '5TH', '6TH', '7TH', '8TH'][me.place] + ' PLACE', `+${me.got} steps toward the bunker${me.guess ? '. Good guess!' : ''}`, me.out);
-  wait('LOOK UP', 'Watch the TV');
+  wait('LOOK UP', solo ? (['intro', 'map'].includes(ph) ? 'Tap the picture to skip' : 'Here it comes') : 'Watch the TV');
 }
 // ---------- controller
 // the letter board: tiles sit in a square at the bottom of the pad
@@ -114,7 +116,7 @@ const save = () => keep('ts-n', `${st.taps}|${st.swipes}|${st.shots}`);
 addEventListener('pagehide', save); addEventListener('blur', letGo);
 let lock, at = 0; async function wake() { at = Date.now(); try { lock = await navigator.wakeLock?.request('screen'); } catch { /* not supported */ } }
 document.addEventListener('visibilitychange', () => { if (document.hidden) { save(); letGo(); net?.away?.(true); } else if (net) { net.away?.(false); wake(); } });
-addEventListener('pointerup', () => { if (net && !history.state?.ts) history.pushState({ ts: 1 }, ''); });
+addEventListener('pointerup', () => { if (net && !solo && !history.state?.ts) history.pushState({ ts: 1 }, ''); });
 addEventListener('pointerup', () => { if (net && (!lock || lock.released) && Date.now() - at > 5000) wake(); });
 // The moving part of the pad: a level for tilting, an arrow for swipes, a rubber band for the slingshot.
 const C = $('padart'), G = C.getContext('2d');

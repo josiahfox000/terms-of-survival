@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#0c0a14" /><meta name="mobile-web-app-capable" content="yes" /><meta name="apple-mobile-web-app-capable" content="yes" />
+    <title>Terms of Survival: solo</title>
+    <link rel="icon" href="icon.png" /><link rel="apple-touch-icon" href="icon.png" />
+    <style>
+      @font-face { font-family: PS2P; src: url(pixel.woff2); }
+      * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+      html, body { margin: 0; height: 100%; background: #0c0a14; overflow: hidden; overscroll-behavior: none; font: 11px PS2P, monospace; }
+      body { display: grid; height: 100dvh; grid-template: auto auto 1fr / 100%; padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+      iframe { border: 0; width: 100%; display: block; } #top { aspect-ratio: 16 / 9; } #low { height: 100%; }
+      #bar { display: flex; } #bar > * { flex: 1; font: 9px/1 PS2P, monospace; padding: 11px 2px; color: #62f0e0; background: #171425; border: 1px solid #2f4a56; text-align: center; text-decoration: none; touch-action: manipulation; }
+      #start { grid-row: 3; grid-column: 1; z-index: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 16px; background: #0e1c26; color: #b6cdd0; text-align: center; line-height: 1.9; } #low { grid-row: 3; grid-column: 1; }
+      #start button { font: 18px PS2P, monospace; color: #10201f; background: #62f0e0; border: 0; box-shadow: 0 6px 0 #1a8479; padding: 20px 26px; } #start button:disabled { background: #31505a; box-shadow: none; } #start a { color: #8fb0b4; } [hidden] { display: none !important; }
+      @media (orientation: landscape) { body { grid-template: 1fr auto / 60% 40%; align-items: center; } #top { grid-area: 1 / 1; } #bar { grid-area: 2 / 1; } #start, #low { grid-area: 1 / 2 / 3 / 3; align-self: stretch; } }
+    </style>
+  </head>
+  <body>
+    <iframe id="top" title="The game" allow="autoplay; screen-wake-lock"></iframe>
+    <div id="bar"><button id="skip">SKIP</button><button data-b="b-music">MUSIC OFF</button><button data-b="b-mute">MUTE</button><a id="leave" href="play.html">LEAVE</a></div>
+    <div id="start"><button id="go" disabled>I AGREE</button><div>You against Poppy's robots.<br />The game is up top, your controls are down here.</div><a href="play.html">I have a TV</a></div>
+    <iframe id="low" title="Your controls" allow="accelerometer; gyroscope; screen-wake-lock" hidden></iframe>
+    <script>
+      // One phone, no TV: the TV page on top, the controller underneath, talking to each other without the internet.
+      const $ = (id) => document.getElementById(id), code = Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[(Math.random() * 24) | 0]).join(''), more = new URLSearchParams(location.search), T = () => $('top').contentWindow.__solo;
+      const keep = ['trap', 'twist'].filter((k) => more.has(k)).map((k) => '&' + k + '=' + encodeURIComponent(more.get(k))).join('');
+      $('top').src = 'index.html?net=local&solo=' + code + keep;
+      const wait = setInterval(() => { if (!T()) return; clearInterval(wait); $('go').disabled = false; for (const b of document.querySelectorAll('[data-b]')) { b.textContent = T().label(b.dataset.b); b.onclick = () => (b.textContent = T().tap(b.dataset.b)); } $('skip').onclick = () => T().skip(); }, 100);
+      $('go').onclick = () => {
+        T().begin(); document.documentElement.requestFullscreen?.().catch(() => {});
+        $('low').src = 'play.html?net=local&solo=1&r=' + code; $('low').hidden = false; $('start').hidden = true;
+        // phones only allow sound right after a touch, so every touch on the controls keeps it awake
+        $('low').onload = () => { for (const t of ['pointerup', 'touchend']) $('low').contentWindow.addEventListener(t, () => T()?.unlock()); };
+      };
+      let sure = 0; $('leave').onclick = (e) => { if ($('start').hidden && !sure) { e.preventDefault(); $('leave').textContent = 'SURE?'; sure = setTimeout(() => { sure = 0; $('leave').textContent = 'LEAVE'; }, 2500); return; } T()?.leave(); };
+    </script>
+  </body>
+</html>

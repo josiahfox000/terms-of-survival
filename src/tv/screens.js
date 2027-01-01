@@ -17,18 +17,18 @@ const city = once((g) => {
   for (let l = 0; l < 2; l++) for (let x = -10, i = 0; x < 640; i++) { const w = 26 + rand(i + l * 50) * 34, h = 34 + rand(i * 3 + l * 9) * (l ? 46 : 84), y = 250 - h + l * 14, c = l ? '#150d1e' : '#33183a'; R(g, c, x, y, w - 3, 200); if (rand(i * 7) > 0.5) { for (let k = 0; k < w / 2; k++) R(g, c, x + k, y - k * 0.5, w - 3 - k * 2, 1); } if (l) for (let a = 5; a < w - 9; a += 9) for (let b = 7; b < h; b += 11) if (rand(a * b + i) > 0.55) R(g, rand(a + b + i) > 0.5 ? '#62f0e0' : '#ffb84a', x + a, y + b, 4, 5); x += w; }
   grad(g, 0, 262, 640, 98, ['#1a1222', '#2b1f34', '#3a2a40']); R(g, '#4c3a54', 0, 262, 640, 1);
 });
-export function title(g, t) {
+export function title(g, t, solo) {
   g.drawImage(city(), 0, 0); poppy(g, 320, 92, 54, t, { mood: 'nice' });
   big(g, 'TERMS OF', 320, 148, 3, MINT); big(g, 'SURVIVAL', 320, 178, 5, ['#fff6b0', '#ffd23f', '#ff8a1e', '#d3321d']);
   FAMILY.forEach((f, i) => drawPerson(g, f.id, 54 + i * 76, 330, 'run', t + i * 0.11));
-  if (t % 1.2 < 0.8) text(g, 'CLICK TO START', 320, 232, '#fff', 0.5);
-  text(g, 'USE AN HDMI CABLE IF YOU CAN. WIFI CASTING CAN LAG.', 320, 346, '#b9a8c8', 0.5);
+  if (!solo) { if (t % 1.2 < 0.8) text(g, 'CLICK TO START', 320, 232, '#fff', 0.5); }
+  if (!solo) { text(g, 'USE AN HDMI CABLE IF YOU CAN. WIFI CASTING CAN LAG.', 320, 346, '#b9a8c8', 0.5); }
 }
-export function lobby(g, t, n, { code, qr, url, note }) {
+export function lobby(g, t, n, { code, qr, url, note, solo }) {
   g.drawImage(city(), 0, 0); big(g, 'WHO IS STILL ALIVE?', 320, 12, 2, MINT);
   R(g, '#0c0a14', 20, 40, 156, 208); R(g, '#62f0e0', 21, 41, 154, 206); R(g, '#171425', 23, 43, 150, 202);
-  if (qr) { const s = Math.floor(128 / (qr.size + 2)), w = (qr.size + 2) * s, x = Math.round(98 - w / 2); R(g, '#fff', x, 50, w, w); for (let j = 0; j < qr.size; j++) for (let i = 0; i < qr.size; i++) if (qr.data[j * qr.size + i]) R(g, '#0c0a14', x + (i + 1) * s, 50 + (j + 1) * s, s, s); }
-  text(g, 'SCAN TO JOIN, OR', 98, 184, '#bfb6d8', 0.5); text(g, url, 98, 195, '#fff', 0.5); big(g, code, 98, 210, 3);
+  if (qr && !solo) { const s = Math.floor(128 / (qr.size + 2)), w = (qr.size + 2) * s, x = Math.round(98 - w / 2); R(g, '#fff', x, 50, w, w); for (let j = 0; j < qr.size; j++) for (let i = 0; i < qr.size; i++) if (qr.data[j * qr.size + i]) R(g, '#0c0a14', x + (i + 1) * s, 50 + (j + 1) * s, s, s); }
+  if (solo) { poppy(g, 98, 106, 44, t, { mood: 'nice' }); text(g, 'ONE PHONE?', 98, 172, '#fff', 0.5); text(g, 'ALL BY YOURSELF?', 98, 186, '#fff', 0.5); big(g, 'PERFECT.', 98, 206, 2); } else { text(g, 'SCAN TO JOIN, OR', 98, 184, '#bfb6d8', 0.5); text(g, url, 98, 195, '#fff', 0.5); big(g, code, 98, 210, 3); }
   const all = [...n.players.values()];
   FAMILY.forEach((f, i) => {
     const x = 234 + (i % 4) * 106, y = 124 + ((i / 4) | 0) * 104, p = all.find((q) => q.who === f.id), W = 98;
@@ -36,8 +36,8 @@ export function lobby(g, t, n, { code, qr, url, note }) {
     if (p) drawPerson(g, f.id, x, y - 5, p.ready && !p.bot ? 'cheer' : 'stand', t + i * 0.2); else { g.globalAlpha = 0.25; drawPerson(g, f.id, x, y - 5, 'stand', 0); g.globalAlpha = 1; }
     text(g, f.name, x, y, p ? f.color : '#a79cc0', 0.5); if (p) text(g, p.bot ? 'ROBOT' : !p.on ? 'LOST' : p.ready ? 'READY!' : 'PICKING', x, y + 10, p.bot ? '#8f86a8' : p.ready ? '#6fe08a' : '#ffd23f', 0.5);
   });
-  const wait = all.filter((p) => !p.bot && !p.who).length, s = n.startAt ? 'HERE WE GO...' : note || (!all.length ? 'GRAB YOUR PHONES' : wait ? `${wait} STILL CHOOSING` : all.length < 2 ? 'NEED ONE MORE, OR ADD A ROBOT' : 'EVERYBODY TAP READY');
-  big(g, s, 394, 262, 1, ['#fff', '#ffe9a0', '#ffd23f']); const set = all.filter((p) => p.ready && p.who && p.on), idle = !n.startAt && set.some((p) => !p.bot) && set.length > 1; if (idle) text(g, 'SPACE: START WITHOUT THEM', 394, 296, '#6fe08a', 0.5); text(g, 'ROBOTS: + AND - KEYS    LAG CHECK: L', 394, 282, '#bfb6d8', 0.5);
+  const wait = all.filter((p) => !p.bot && !p.who).length, s = n.startAt ? 'HERE WE GO...' : note || (solo ? (all.length < 2 ? 'ADD A ROBOT' : 'PICK WHO YOU ARE') : !all.length ? 'GRAB YOUR PHONES' : wait ? `${wait} STILL CHOOSING` : all.length < 2 ? 'NEED ONE MORE, OR ADD A ROBOT' : 'EVERYBODY TAP READY');
+  big(g, s, 394, 262, 1, ['#fff', '#ffe9a0', '#ffd23f']); const set = all.filter((p) => p.ready && p.who && p.on), idle = !n.startAt && set.some((p) => !p.bot) && set.length > 1; if (idle && !solo) text(g, 'SPACE: START WITHOUT THEM', 394, 296, '#6fe08a', 0.5); if (!solo) text(g, 'ROBOTS: + AND - KEYS    LAG CHECK: L', 394, 282, '#bfb6d8', 0.5);
 }
 export function lagcheck(g, t, L) {
   R(g, '#0c0a14', 0, 0, 640, 360); big(g, 'LAG CHECK', 320, 40, 3, MINT); text(g, 'WATCH THE TV. TAP THE SPACE BAR EXACTLY WHEN POPPY LIGHTS UP.', 320, 80, '#fff', 0.5);

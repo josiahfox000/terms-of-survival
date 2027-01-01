@@ -4,6 +4,7 @@ html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
 body { display: grid; place-items: center; cursor: none; }
 body.show { cursor: default; }
 #game { image-rendering: pixelated; display: block; }
+.solo #game { image-rendering: auto; }
 #go { position: fixed; inset: 0; background: none; border: 0; cursor: pointer; }
 #go[hidden] { display: none; }
 #bar { position: fixed; left: 0; right: 0; bottom: 14px; display: flex; gap: 10px; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.2s; }

@@ -19,7 +19,9 @@ import { sfx, unlock, mute } from './sfx.js';
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), g = $('game').getContext('2d');
 g.imageSmoothingEnabled = false;
 const only = TRAPS.some((t) => t.id === q.get('trap')) ? q.get('trap') : null, demo = Number(q.get('bots')) || 0;
-let lag = 0; try { lag = Number(localStorage.getItem('ts-lag')) || 0; } catch { /* private mode */ }
+// Solo: this page is the top half of one phone, and solo.html holds both halves. No room to join, and the clock stops when the phone is put away.
+const solo = /^[A-Z]{4}$/.test(q.get('solo') || '') ? q.get('solo') : null; let skew = 0, lastReal = Date.now(); const clock = () => Date.now() - skew;
+let lag = 0; if (!solo) try { lag = Number(localStorage.getItem('ts-lag')) || 0; } catch { /* private mode */ }
 const pads = createPads(), n = createNight({ traps: TRAPS, lag: () => lag / 1000 }); n.only = only; n.onlyTwist = q.get('twist');
 let mode = 'title', net = null, code = '', qr = null, note = '', t0 = performance.now() / 1000, say = createTalker(), line = null, lastCount = -1, L = null, shown = '', preview = null;
 const who = (pid) => n.players.get(pid)?.who || gone[pid] || 'josiah', gone = {};
@@ -34,20 +36,20 @@ const quiet = () => { queue = []; line = null; voice.hush(); };
 const newCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[(Math.random() * 24) | 0]).join('');
 const room = (v) => { try { if (v === undefined) return sessionStorage.getItem('ts-room'); if (v) sessionStorage.setItem('ts-room', v); else sessionStorage.removeItem('ts-room'); } catch { return null; } };
 async function open() {
-  let c = room() || newCode();
+  let c = solo || room() || newCode();
   for (let i = 0; i < 6; i++) {
     try { net = await openHost(c); code = c; break; } catch (e) { if (e.message !== 'room_taken') { note = 'NO INTERNET. TRYING AGAIN...'; console.warn(e.message); await new Promise((r) => setTimeout(r, 3000)); } else c = newCode(); }
   }
   if (!net) { note = 'CAN\'T CONNECT. CHECK THE WIFI AND RELOAD.'; return; }
-  note = ''; room(code);
+  note = ''; if (solo) n.addBots(3); else room(code);
   const u = new URL('play.html', location.href); u.search = ''; u.searchParams.set('r', code); for (const k of ['net', 'emu']) if (q.has(k)) u.searchParams.set(k, q.get(k));
   const m = QRCode.create(u.href, { errorCorrectionLevel: 'L' }).modules; qr = { size: m.size, data: m.data };
   window.__ts = { n, code, url: u.href, pads, traps: TRAPS };
-  net.onIntent((pid, m2) => n.intent(pid, m2, Date.now())); net.onPresence((pid, on) => n.presence(pid, on, Date.now())); net.onInput((pid, s) => pads.take(pid, s, Date.now()));
+  net.onIntent((pid, m2) => n.intent(pid, m2, clock())); net.onPresence((pid, on) => n.presence(pid, on, clock())); net.onInput((pid, s) => pads.take(pid, s, clock()));
   net.start(); push();
 }
 const push = () => { if (!net) return; const v = n.view(), s = JSON.stringify(v); if (s !== shown) { shown = s; net.publish(v); } };
-const begin = () => { if (mode !== 'title') return; mode = 'night'; $('go').hidden = true; unlock(); wake(); sfx('join'); document.documentElement.requestFullscreen?.().catch(() => {}); open(); };
+const begin = () => { if (mode !== 'title') return; mode = 'night'; $('go').hidden = true; unlock(); wake(); sfx('join'); if (!solo) document.documentElement.requestFullscreen?.().catch(() => {}); open(); };
 // Lag check: eight steady flashes, tapped on the laptop's own space bar, so the only delay measured is the picture's.
 const startLag = () => { if (n.phase !== 'lobby') return; const at = performance.now() + 1500; L = { at, taps: [], beats: 0, done: false, lag: 0, lit: () => { const k = performance.now() - at; return k >= 0 && k < 6400 && k % 800 < 140; } }; };
 const tapLag = () => { const k = performance.now() - L.at, b = Math.round((k - 120) / 800); if (b >= 0 && b < 8) L.taps.push(k - b * 800); };
@@ -74,10 +76,10 @@ const ease = (v) => { v = Math.max(0, Math.min(1, v)); return v * v * (3 - 2 * v
 function draw(now, t) {
   const since = (now - n.since) / 1000, left = (n.until - now) / 1000;
   for (const p of n.players.values()) gone[p.pid] = p.who;
-  if (mode === 'title') return S.title(g, t);
+  if (mode === 'title') return S.title(g, t, solo);
   if (L) return S.lagcheck(g, t, L);
   const ph = n.phase;
-  if (ph === 'lobby') return S.lobby(g, t, n, { code: code || '....', qr, url: location.host.replace('www.', '') + location.pathname.replace(/index\.html$/, ''), note });
+  if (ph === 'lobby') return S.lobby(g, t, n, { solo, code: code || '....', qr, url: location.host.replace('www.', '') + location.pathname.replace(/index\.html$/, ''), note });
   if (ph === 'intro') { const k = Math.min(LINES.intro.length - 1, Math.floor(since / 3)); if (k !== introAt) { introAt = k; voice.play(lineAt('intro', k).file); } return S.intro(g, since, { s: lineAt('intro', k).text, t: since - k * 3 }, voice.talking()); }
   if (ph === 'teach') { S.teach(g, t, n, left); S.practice(g, t, n, pads.inputs, now); R(g, '#0c0a14', 220, 294, 200, 8); R(g, '#62f0e0', 221, 295, 198 * Math.max(0, left / 10), 6); }
   else if (ph === 'count') { preview ||= n.trap.create({ pids: S.rows(n).map((p) => p.pid), rng: Math.random, twist: n.twist?.id }); DRAW[n.trap.id](g, preview, who, t); S.count(g, since); const c = Math.floor(since); if (c !== lastCount) { lastCount = c; sfx('count'); } }
@@ -95,7 +97,7 @@ let bad = 0;
 const oops = (e) => { console.error(e); g.reset?.(); g.imageSmoothingEnabled = false; if (++bad > 20 && n.phase === 'play' && n.run) { bad = 0; n.run.over = true; } };
 function frame() {
   requestAnimationFrame(frame);
-  const t = performance.now() / 1000 - t0, now = Date.now();
+  const t = performance.now() / 1000 - t0, real = Date.now(); if (solo && real - lastReal > 1000) skew += real - lastReal; lastReal = real; const now = clock();
   if (L && !L.done) { const k = performance.now() - L.at; L.beats = Math.max(0, Math.min(8, Math.floor(k / 800) + 1)); if (k > 6900) { L.done = true; L.taps.sort((a, b) => a - b); if (L.taps.length >= 4) { L.lag = Math.max(0, Math.min(400, L.taps[L.taps.length >> 1] - 20)); lag = L.lag < 25 ? 0 : L.lag; try { localStorage.setItem('ts-lag', String(Math.round(lag))); } catch { /* fine */ } } setTimeout(() => (L = null), 3500); } }
   pads.tick(now); if (n.phase === 'lobby' || n.phase === 'intro') warm();
   try { if (mode === 'night' && !L) n.tick(now, pads.inputs); } catch (e) { oops(e); }
@@ -108,7 +110,8 @@ $('go').onclick = begin; $('b-full').onclick = full; $('b-mute').onclick = () =>
 let sure; $('b-new').onclick = () => { if (!sure) { $('b-new').textContent = 'SURE?'; sure = setTimeout(() => { sure = 0; $('b-new').textContent = 'NEW ROOM'; }, 2500); return; } room(null); location.reload(); };
 $('bar').addEventListener('click', () => document.activeElement?.blur());
 addEventListener('keydown', (e) => { if (e.repeat) return; const k = e.key.toLowerCase(); if (mode === 'title') { if (k === ' ' || k === 'enter') { e.preventDefault(); begin(); } return; } if (k === ' ') { e.preventDefault(); if (L) { if (!L.done) tapLag(); } else n.skip(); } else if (k === '+' || k === '=') n.addBots(1); else if (k === '-') n.addBots(-1); else if (k === 'm') $('b-mute').click(); else if (k === 'n') $('b-music').click(); else if (k === 'f') full(); else if (k === 'l' && !(L && !L.done)) startLag(); });
-let hide; addEventListener('mousemove', () => { document.body.classList.add('show'); clearTimeout(hide); hide = setTimeout(() => document.body.classList.remove('show'), 2500); });
+if (solo) { document.documentElement.classList.add('solo'); $('game').addEventListener('pointerdown', () => n.skip()); window.__solo = { begin, unlock: () => mode === 'night' && unlock(), skip: () => n.skip(), tap: (id) => { $(id).click(); return $(id).textContent; }, label: (id) => $(id).textContent, leave: () => (sure = 1) }; }
+let hide; addEventListener('mousemove', () => { if (solo) return; document.body.classList.add('show'); clearTimeout(hide); hide = setTimeout(() => document.body.classList.remove('show'), 2500); });
 for (const k of ['keydown', 'pointerdown', 'focus']) addEventListener(k, () => mode === 'night' && !demo && unlock()); document.addEventListener('visibilitychange', () => !document.hidden && mode === 'night' && !demo && unlock());
 addEventListener('beforeunload', (e) => { if (mode === 'night' && !demo && !['lobby', 'ending'].includes(n.phase) && !sure) e.preventDefault(); });
 const wake = () => navigator.wakeLock?.request('screen').catch(() => {}); document.addEventListener('visibilitychange', () => !document.hidden && wake()); wake();

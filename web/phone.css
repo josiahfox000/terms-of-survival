@@ -3,7 +3,7 @@
 html, body { margin: 0; height: 100%; background: #0e1c26; color: #e9fffb; font: 13px/1.6 PS2P, monospace; overscroll-behavior: none; }
 [hidden] { display: none !important; }
 .screen { min-height: 100dvh; padding: max(18px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
-h1 { font-size: 26px; line-height: 1.5; margin: 16vh 0 10px; color: #62f0e0; text-shadow: 0 4px 0 #0c5a58; } h1 span { font-size: 36px; color: #ffd23f; text-shadow: 0 4px 0 #b8453c; }
+h1 { font-size: 26px; line-height: 1.5; margin: 12vh 0 10px; color: #62f0e0; text-shadow: 0 4px 0 #0c5a58; } h1 span { font-size: 36px; color: #ffd23f; text-shadow: 0 4px 0 #b8453c; }
 h2 { font-size: 20px; margin: 6px 0; color: #62f0e0; } p { margin: 0; color: #b6cdd0; font-size: 11px; }
 form { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 320px; }
 input { font: 28px PS2P, monospace; text-align: center; letter-spacing: 8px; padding: 16px 8px; background: #08121a; color: #fff; border: 4px solid #62f0e0; border-radius: 0; text-transform: uppercase; user-select: text; -webkit-user-select: text; width: 100%; }
@@ -29,3 +29,8 @@ button { font-family: inherit; touch-action: manipulation; }
 @media (orientation: landscape) { #pad.art { align-items: flex-start; padding: 12px 0 0 12px; text-align: left; } #pad.art #padface { width: 56px; } #pad.art b { font-size: 15px; max-width: 32vw; } #pad.art i { font-size: 10px; max-width: 30vw; } #pad:not(.art) { flex-direction: row; } #s-pad { height: 100dvh; } }
 @media (max-height: 700px) { #pad.creep { padding-top: 3vh; } #pad.creep #padface { width: 15vw; } #pad.creep b { font-size: 19px; } #pad.creep i { min-height: 1.6em; } }
 #pad.mash.down { background: #21485a; } #pad.mash.down b { color: #fff; } #pad.mash.down i { color: #b6cdd0; }
+a.btn { display: block; max-width: 320px; font-size: 12px; line-height: 1.8; text-decoration: none; margin-top: 18px; } .solo a.btn { display: none; }
+/* Solo: this page is only the bottom half of the phone. */
+.solo .screen { padding: 10px 12px; gap: 10px; } .solo #s-pad { padding: 0; } .solo h2 { font-size: 15px; margin: 2px 0; } .solo #pad { border-width: 8px; gap: 12px; } .solo #pad.art { padding-top: 12px; gap: 8px; } .solo #pad #padface { width: 64px; border-width: 4px; } .solo #pad.letters #padface, .solo #pad.creep #padface { display: none; }
+.solo #pad b { font-size: 22px; } .solo #pad.art b { font-size: 17px; max-width: none; } .solo #pad i { font-size: 11px; min-height: 1.6em; max-width: none; } .solo #waitface { width: 110px; } .solo #s-wait { gap: 12px; } .solo .btn { padding: 13px 12px; font-size: 15px; } .solo #grid { gap: 6px; max-width: 360px; } .solo .card img { aspect-ratio: 1.25; object-fit: cover; } .solo #bots button { width: 40px; height: 40px; } .solo .vic img { width: 40px; }
+@media (orientation: landscape) { .solo #pad.art { align-items: center; padding: 10px 0 0; text-align: center; } .solo #pad:not(.art) { flex-direction: column; } }
