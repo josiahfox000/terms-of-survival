@@ -61,10 +61,10 @@ export function poppy(g, x, y, r, t, { mood = 'nice', talk = false } = {}) {
   for (let i = -w; i <= w; i++) { const k = (i / w) ** 2, yy = y + r * 0.34 - k * r * 0.2; R(g, c, x + i, yy, 1, Math.max(1, r * 0.07) + open * (1 - k)); }
 }
 // Her words along the bottom (or wherever), typed out.
-export function caption(g, s, t, y = 334) {
+export function caption(g, s, t, y = 334, talk = false) {
   if (!s) return;
   const on = s.slice(0, Math.floor(t * 42)), w = Math.min(600, s.length * 6 + 46), x = Math.round(320 - w / 2);
   R(g, '#0c0a14', x - 2, y - 7, w + 4, 23); R(g, '#62f0e0', x - 1, y - 6, w + 2, 21); R(g, '#171425', x, y - 5, w, 19);
-  poppy(g, x + 14, y + 4, 9, t, { talk: on.length < s.length });
+  poppy(g, x + 14, y + 4, 9, t, { talk: talk || on.length < s.length });
   text(g, on, x + 32, y, '#e9fffb', 0, null);
 }

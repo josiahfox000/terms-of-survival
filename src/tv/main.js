@@ -4,7 +4,9 @@ import { openHost } from '../net/index.js';
 import { createPads } from '../net/input.js';
 import { createNight } from '../core/night.js';
 import { TRAPS } from '../core/traps/index.js';
-import { createTalker, LINES } from '../core/lines.js';
+import { createTalker, LINES, lineAt, clips } from '../core/lines.js';
+import { LIMIT } from '../core/traps/base.js';
+import * as voice from './voice.js';
 import { DRAW } from './traps/index.js';
 import { caption } from './people.js';
 import { text, R } from './gfx.js';
@@ -14,10 +16,15 @@ const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.
 g.imageSmoothingEnabled = false;
 const only = TRAPS.some((t) => t.id === q.get('trap')) ? q.get('trap') : null, demo = Number(q.get('bots')) || 0;
 let lag = 0; try { lag = Number(localStorage.getItem('ts-lag')) || 0; } catch { /* private mode */ }
-const pads = createPads(), n = createNight({ traps: TRAPS, lag: () => lag / 1000 }); n.only = only;
+const pads = createPads(), n = createNight({ traps: TRAPS, lag: () => lag / 1000 }); n.only = only; n.onlyTwist = q.get('twist');
 let mode = 'title', net = null, code = '', qr = null, note = '', t0 = performance.now() / 1000, say = createTalker(), line = null, lastCount = -1, L = null, shown = '', preview = null;
 const who = (pid) => n.players.get(pid)?.who || gone[pid] || 'josiah', gone = {};
-const speak = (kind, name) => { const s = say(kind, name); if (s) line = { s, at: performance.now() / 1000 }; };
+// One line at a time. `soft` lines (roasts) are dropped if she's mid-sentence; `after` lines wait their turn.
+let queue = [], introAt = -1;
+const sec = () => performance.now() / 1000;
+const start = (l) => { const me = (line = { s: l.text, at: sec(), min: l.text.length / 42 + 2.2 }); me.busy = me.at + 1.2; voice.play(l.file).then((d) => { if (d) { me.busy = sec() + d + 0.15; me.min = Math.max(me.min, sec() - me.at + d + 0.7); } }); };
+const speak = (kind, name, { soft, after } = {}) => { const busy = line && (sec() < line.busy || queue.length); if (soft && busy) return; const l = say(kind, name); if (!l) return; if (after && busy) queue.push(l); else { queue = []; start(l); } };
+const quiet = () => { queue = []; line = null; voice.hush(); };
 const newCode = () => Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ'[(Math.random() * 24) | 0]).join('');
 async function open() {
   let c = sessionStorage.getItem('ts-room') || newCode();
@@ -41,15 +48,15 @@ const sounds = { count: null };
 function events() {
   for (const e of n.drain()) {
     if (e.k === 'join' || e.k === 'late') sfx('join'); else if (e.k === 'pick' || e.k === 'ready' || e.k === 'picked') sfx('blip'); else if (e.k === 'back') speak('back', n.nameOf(e.pid));
-    else if (e.k === 'run') { const x = e.e; if (x.k === 'eye') sfx(x.s); if (x.k === 'safe') sfx('safe'); if (x.k === 'die') { sfx(x.death); speak(x.death, n.nameOf(x.pid)); } }
+    else if (e.k === 'run') { const x = e.e; if (x.k === 'eye') sfx(n.twist?.id === 'opposite' ? { watch: 'away', away: 'watch' }[x.s] || x.s : x.s); if (x.k === 'beat') sfx(x.s); if (x.k === 'zap') { sfx('zap'); speak('zap', n.nameOf(x.pid), { soft: true }); } if (x.k === 'safe') sfx('safe'); if (x.k === 'die') { sfx(x.death); speak(x.death, n.nameOf(x.pid), { soft: true }); } }
     else if (e.k === 'phase') {
       lastCount = -1;
-      if (e.phase === 'lobby') say = createTalker();
-      if (e.phase === 'teach') { line = null; preview = null; speak(n.double ? 'double' : n.trap.id); }
-      if (e.phase === 'results') { const top = Object.keys(n.place).filter((p) => n.place[p] === 1); speak('results', top.map((p) => n.nameOf(p))[0]); }
-      if (e.phase === 'map') line = null;
+      if (e.phase === 'lobby') { quiet(); say = createTalker(); }
+      if (e.phase === 'teach') { quiet(); preview = null; if (n.double) speak('double'); speak(`${n.trap.id}-${n.twist.id}`, '', { after: true }); }
+      if (e.phase === 'results') { const top = Object.keys(n.place).filter((p) => n.place[p] === 1); if (top.length > 1) speak('tie', '', { after: true }); else speak('results', n.nameOf(top[0]), { after: true }); }
+      if (e.phase === 'intro') { quiet(); introAt = -1; const here = S.rows(n).map((p) => '-' + p.who); voice.preload(clips().map((c) => c[0]).filter((f) => !/-\d+-/.test(f) || here.some((h) => f.endsWith(h)))); }
       if (e.phase === 'sabotage') speak('sabotage');
-      if (e.phase === 'sabshow') { line = null; if (!n.hits.length) speak('nosab'); }
+      if (e.phase === 'sabshow') { quiet(); if (!n.hits.length) speak('nosab'); }
       if (e.phase === 'mashoff') speak('mashoff');
       if (e.phase === 'ending') { speak('ending', n.nameOf(n.winner)); sfx('win'); }
     }
@@ -63,17 +70,17 @@ function draw(now, t) {
   if (L) return S.lagcheck(g, t, L);
   const ph = n.phase;
   if (ph === 'lobby') return S.lobby(g, t, n, { code: code || '....', qr, url: location.host.replace('www.', '') + location.pathname.replace(/index\.html$/, ''), note });
-  if (ph === 'intro') { const k = Math.min(LINES.intro.length - 1, Math.floor(since / 4.3)); return S.intro(g, since, { s: LINES.intro[k], t: since - k * 4.3 }); }
+  if (ph === 'intro') { const k = Math.min(LINES.intro.length - 1, Math.floor(since / 4.3)); if (k !== introAt) { introAt = k; voice.play(lineAt('intro', k).file); } return S.intro(g, since, { s: lineAt('intro', k).text, t: since - k * 4.3 }, voice.talking()); }
   if (ph === 'teach') { S.teach(g, t, n, left); S.crew(g, t, n, 268, (p) => { const i = pads.inputs[p.pid]; return !p.bot && i && (i.hold || i.taps !== (p._t ?? i.taps)) ? (n.trap.control === 'hold' ? 'run' : 'push') : 'stand'; }); for (const p of n.players.values()) { const i = pads.inputs[p.pid]; if (i && (!p._at || now - p._at > 160)) { p._t = i.taps; p._at = now; } } R(g, '#0c0a14', 220, 294, 200, 8); R(g, '#62f0e0', 221, 295, 198 * Math.max(0, left / 10), 6); }
-  else if (ph === 'count') { preview ||= n.trap.create({ pids: S.rows(n).map((p) => p.pid), rng: Math.random }); DRAW[n.trap.id](g, preview, who, t); S.count(g, since); const c = Math.floor(since); if (c !== lastCount) { lastCount = c; sfx('count'); } }
-  else if (ph === 'play' || ph === 'after') { if (ph === 'after') n.run.late = since; DRAW[n.trap.id](g, n.run, who, t); if (ph === 'play' && since < 0.6) { S.count(g, 9); if (lastCount !== 99) { lastCount = 99; sfx('go'); } } if (ph === 'play' && n.run.t > 50) text(g, String(Math.ceil(60 - n.run.t)), 320, 4, '#ffd23f', 0.5); }
+  else if (ph === 'count') { preview ||= n.trap.create({ pids: S.rows(n).map((p) => p.pid), rng: Math.random, twist: n.twist?.id }); DRAW[n.trap.id](g, preview, who, t); S.count(g, since); const c = Math.floor(since); if (c !== lastCount) { lastCount = c; sfx('count'); } }
+  else if (ph === 'play' || ph === 'after') { if (ph === 'after') n.run.late = since; DRAW[n.trap.id](g, n.run, who, t); if (ph === 'play' && since < 0.6) { S.count(g, 9); if (lastCount !== 99) { lastCount = 99; sfx('go'); } } if (ph === 'play' && n.run.t > LIMIT - 15) text(g, String(Math.ceil(LIMIT - n.run.t)), 320, 4, '#ffd23f', 0.5); }
   else if (ph === 'results') S.results(g, since, n);
   else if (ph === 'map') S.trail(g, t, n, (p) => { const d = n.gained[p.pid] || 0; return Math.max(0, p.step - d * (1 - ease((since - 0.6) / 2.4))); }, n.round < n.rounds - 1 ? 'RUN!' : 'THE FINAL STRETCH');
   else if (ph === 'sabotage') S.sabotage(g, t, n, left);
   else if (ph === 'sabshow') { const k = Math.floor(since / 2.4), h = n.hits[k]; if (h) { S.sabhit(g, since - k * 2.4, h, who); if (since - k * 2.4 > 0.95 && lastCount !== k) { lastCount = k; sfx('bonk'); setTimeout(() => sfx('slide'), 120); } } else S.trail(g, t, n, (p) => { const b = n.before[p.pid] ?? p.step; return b + (p.step - b) * ease((since - n.hits.length * 2.4) / 0.7); }, n.hits.length ? 'OUCH' : 'NO SNITCHES'); }
   else if (ph === 'mashoff') S.mash(g, t, n, now, who);
   else if (ph === 'ending') S.ending(g, since, n, who);
-  if (line) { const k = t - (line.at - t0); if (k > line.s.length / 42 + 2.6) line = null; else caption(g, line.s, k, ph === 'play' || ph === 'after' ? 340 : 336); }
+  if (line) { const k = t - (line.at - t0); if (queue.length && sec() > line.busy) start(queue.shift()); else if (k > line.min) line = null; else caption(g, line.s, k, ph === 'play' || ph === 'after' ? 340 : 336, voice.talking()); }
 }
 function frame() {
   const t = performance.now() / 1000 - t0, now = Date.now();

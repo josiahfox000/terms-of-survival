@@ -1,6 +1,6 @@
 // What every trap shares: who is alive, who died when, when it ends and who beat whom.
 // step(dt, inputs) gets, for each pid, what happened since the last step: { hold, tilt, taps, swipe, shot }
-export const LIMIT = 60, TIE = 0.1;
+export const LIMIT = 90, TIE = 0.1;
 export const idle = () => ({ hold: 0, tilt: 0, taps: 0, swipe: null, shot: null });
 export function baseRun(pids, death, extra) {
   const run = {

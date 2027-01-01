@@ -90,5 +90,11 @@ test('a frozen TV does not skip ahead inside a trap', () => {
 });
 test('everybody dying at once still gives everybody steps', () => {
   const T = stub('x'); T.create = ({ pids }) => { const r = baseRun(pids, 'ash', () => ({})); r.step = (dt) => { r.t += dt; if (r.t > 1) pids.forEach(r.kill); r.settle(); }; return r; };
-  const g = setup(3, 0, [T]); start(g); g.until('results'); for (const p of g.n.players.values()) assert.equal(p.step, 10);
+  const g = setup(3, 0, [T]); start(g); g.until('results'); for (const p of g.n.players.values()) assert.equal(p.step, 5);
+});
+test('with only two traps a night is still six rounds, never the same trap twice running, never the same twist until all are used', () => {
+  const two = [stub('a'), stub('b')].map((t) => ({ ...t, twists: [1, 2, 3, 4].map((i) => ({ id: t.id + i, name: t.id + i })) }));
+  const g = setup(2, 0, two); start(g); const seen = []; let r = -1;
+  while (g.n.phase !== 'ending') { if (g.n.round !== r) { r = g.n.round; seen.push([g.n.trap.id, g.n.twist.id]); } g.run(50); }
+  assert.equal(seen.length, 6); assert.equal(new Set(seen.map((s) => s[1])).size, 6); for (let i = 1; i < 6; i++) assert.notEqual(seen[i][0], seen[i - 1][0]);
 });

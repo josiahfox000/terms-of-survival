@@ -5,12 +5,12 @@ import { stage, SHOT } from './helpers.js';
 test('join, play both traps, sabotage, finish, play again', { timeout: 120000 }, async () => {
   const s = await stage(), shot = (p, n) => p.screenshot({ path: `${SHOT}${n}.png` });
   try {
-    const tv = await s.page('tv', { width: 1280, height: 720 }, process.env.EMU ? '?emu=1' : '?net=local'); await tv.waitForTimeout(500); await shot(tv, 'title'); await tv.keyboard.press(' ');
+    const tv = await s.page('tv', { width: 1280, height: 720 }, process.env.EMU ? '?emu=1' : '?net=local'); await tv.evaluate(() => (window.__said = [])); await tv.waitForTimeout(500); await shot(tv, 'title'); await tv.keyboard.press(' ');
     await tv.waitForFunction(() => window.__ts?.url); const url = await tv.evaluate(() => window.__ts.url), phase = () => tv.evaluate(() => window.__ts.n.phase);
     const until = (ph) => tv.waitForFunction((x) => window.__ts.n.phase === x, ph, { timeout: 70000 });
     const phones = []; for (const [i, who] of ['josiah', 'chloe', 'hutch'].entries()) { const p = await s.page('phone' + i, { width: 390, height: 844 }, url); phones.push(p); await p.click(`.card[data-id=${who}]`); await p.waitForSelector(`.card.mine[data-id=${who}]`); }
     await phones[0].click('#more'); await tv.waitForFunction(() => window.__ts.n.players.size === 4); await shot(phones[0], 'phone-pick'); await shot(tv, 'lobby');
-    for (const p of phones) await p.click('#ready'); await until('intro'); await tv.waitForTimeout(6500); await shot(tv, 'intro');
+    for (const p of phones) await p.click('#ready'); await until('intro'); await tv.evaluate(() => { const n = window.__ts.n; n.order.length = n.rounds = 2; }); await tv.waitForTimeout(6500); await shot(tv, 'intro');
     let pics = true;
     for (let round = 0; round < 2; round++) {
       if (!round) await tv.keyboard.press(' '); await until('teach'); await phones[0].waitForSelector('#s-pad:not([hidden])'); await shot(phones[0], 'phone-pad' + round); await shot(tv, 'teach' + round); await tv.keyboard.press(' '); await until('play');
@@ -27,5 +27,6 @@ test('join, play both traps, sabotage, finish, play again', { timeout: 120000 },
     }
     await tv.waitForFunction(() => ['ending', 'mashoff'].includes(window.__ts.n.phase), null, { timeout: 20000 }); if ((await phase()) === 'mashoff') await shot(tv, 'mash'); await until('ending'); await tv.waitForTimeout(3300); await shot(tv, 'ending'); await shot(phones[0], 'phone-end');
     await phones[0].click('#again'); await until('lobby'); assert.equal(await tv.evaluate(() => window.__ts.n.players.size), 4); assert.deepEqual(s.errs, []);
+    const said = await tv.evaluate(() => window.__said); for (const k of ['intro-0', 'intro-1', 'double-0', /^smile-/, /^trash-/, /^zap-\d-/, /^(ash|pancake)-\d-/, /^ending-\d-/]) assert.ok(said.some((f) => (k.test ? k.test(f) : k === f)), `Poppy never said ${k}: ${said}`);
   } finally { await s.close(); }
 });

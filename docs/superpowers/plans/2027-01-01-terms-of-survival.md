@@ -12,7 +12,7 @@
 
 ## Global Constraints
 
-- 2 to 8 players; one person plus robots can start. No trap runs over 60 seconds.
+- 2 to 8 players; one person plus robots can start. No trap runs over 90 seconds. A night is always six rounds; each trap has twists, and none repeats until all have been used (Josiah, after the first version).
 - Firebase project `deep-spot-28684`, published rules unchanged, rooms prefixed `TS-`, intents under 500 characters.
 - First names only. No blood, no gore, no fast flashing. No live AI calls.
 - `src/core` imports nothing from `src/tv`, `src/phone` or `src/net`, and takes `rng` as an argument.

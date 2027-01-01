@@ -43,15 +43,15 @@ export function lagcheck(g, t, L) {
   for (let i = 0; i < 8; i++) R(g, i < L.beats ? '#62f0e0' : '#3c3050', 268 + i * 13, 280, 9, 9);
   if (L.done) big(g, L.taps.length < 4 ? 'TRY THAT AGAIN (PRESS L)' : L.lag < 60 ? 'NICE AND SNAPPY!' : `TV IS ${Math.round(L.lag)} MS LATE. I'LL ALLOW FOR IT.`, 320, 306, 1);
 }
-export function intro(g, t, line_) {
-  g.drawImage(city(), 0, 0); const k = Math.min(1, t / 2); poppy(g, 320, 170 - k * 40, 30 + k * 50, t, { talk: true, mood: t > 5 ? 'eye' : 'nice' });
+export function intro(g, t, line_, talking) {
+  g.drawImage(city(), 0, 0); const k = Math.min(1, t / 2); poppy(g, 320, 170 - k * 40, 30 + k * 50, t, { talk: talking, mood: t > 5 ? 'eye' : 'nice' });
   if (t > 5) FAMILY.forEach((f, i) => drawPerson(g, f.id, ((54 + i * 84 + t * 90) % 760) - 50, 318, 'run', t + i * 0.1)); else FAMILY.forEach((f, i) => drawPerson(g, f.id, 54 + i * 76, 318, t > 4 ? 'scared' : 'stand', t));
-  caption(g, line_.s, line_.t); text(g, 'SPACE TO SKIP', 632, 6, '#b9a8c8', 1);
+  caption(g, line_.s, line_.t, 334, talking); text(g, 'SPACE TO SKIP', 632, 6, '#b9a8c8', 1);
 }
 export function teach(g, t, n, left) {
   const T = n.trap; grad(g, 0, 0, 640, 360, ['#0e2a30', '#123c40', '#0c1c28']); for (let i = 0; i < 20; i++) R(g, '#17494c', 0, ((i * 20 + t * 14) % 400) - 20, 640, 2);
-  text(g, `TRAP ${n.round + 1} OF ${n.rounds}`, 320, 20, '#9fe8de', 0.5); big(g, T.name, 320, 34, 4); if (n.double) big(g, 'COUNTS DOUBLE!', 320, 74, 2, ['#fff', '#ffb0a8', '#ff4b3e']);
-  R(g, '#0c0a14', 60, 98, 520, 62); R(g, '#62f0e0', 61, 99, 518, 60); R(g, '#171425', 63, 101, 514, 56); big(g, T.verb, 320, 108, 2, ['#fff', '#d8fff8', '#62f0e0']); text(g, T.tip, 320, 136, '#fff', 0.5);
+  const W = n.twist || { name: '', tip: T.tip }; text(g, `TRAP ${n.round + 1} OF ${n.rounds}${n.double ? ' - COUNTS DOUBLE!' : ''}`, 320, 12, n.double ? '#ffb0a8' : '#9fe8de', 0.5); big(g, T.name, 320, 24, 4); big(g, W.name, 320, 68, 2, ['#fff', '#ffb0a8', '#ff4b3e']);
+  R(g, '#0c0a14', 60, 98, 520, 62); R(g, '#62f0e0', 61, 99, 518, 60); R(g, '#171425', 63, 101, 514, 56); big(g, T.verb, 320, 108, 2, ['#fff', '#d8fff8', '#62f0e0']); text(g, W.tip, 320, 136, '#fff', 0.5);
   text(g, 'TRY IT ON YOUR PHONE', 320, 174, '#9fe8de', 0.5);
 }
 export function rows(n) { return [...n.players.values()].filter((p) => p.seat); }

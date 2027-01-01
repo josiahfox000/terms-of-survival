@@ -6,7 +6,7 @@ import { trapById } from '../core/traps/index.js';
 import { createTalker } from '../core/lines.js';
 const $ = (id) => document.getElementById(id), q = new URLSearchParams(location.search), say = createTalker();
 const keep = (k, v) => { try { return v === undefined ? sessionStorage.getItem(k) : sessionStorage.setItem(k, v); } catch { return null; } };
-let net = null, room = null, me = null, code0 = '', asked = 0, slow, deadLine = '', wasOut = false, control = null;
+let net = null, room = null, me = null, code0 = '', asked = 0, slow, deadLine = '', wasOut = false, wasHit = 0, control = null;
 const show = (id) => { for (const s of document.querySelectorAll('.screen')) s.hidden = s.id !== id; if (id !== 's-pad') letGo(); };
 const text = (id, s) => { if ($(id).textContent !== s) $(id).textContent = s; };
 const face = (el, src) => { if (el.getAttribute('src') !== src) el.src = src; };
@@ -60,8 +60,8 @@ function paint() {
     text('sub', late ? (me.who ? "You're in at the next trap!" : 'A game is on. Pick somebody to jump in') : !me.ready ? '' : r.starting ? 'Here we go...' : r.players.length < 2 ? 'Add a robot, or wait for somebody' : 'Waiting for everybody'); return;
   }
   const T = trapById[r.trap];
-  if (me.out && !wasOut) { deadLine = say(T.death, f.name); navigator.vibrate?.([80, 60, 200]); } wasOut = !!me.out;
-  if (['teach', 'count', 'play'].includes(ph)) { if (me.out) return wait('YOU DIED', deadLine, true); if (me.safe) return wait('YOU MADE IT!', 'Watch everybody else sweat'); return pad(T.control, T.verb, ph === 'teach' ? 'Try it now' : ph === 'count' ? 'Get ready...' : ''); }
+  if (me.out && !wasOut) { deadLine = say(T.death, f.name).text; navigator.vibrate?.([80, 60, 200]); } wasOut = !!me.out; if (me.hit > wasHit && !me.out) navigator.vibrate?.([120, 60, 120]); wasHit = me.hit || 0;
+  if (['teach', 'count', 'play'].includes(ph)) { if (me.out) return wait('YOU DIED', deadLine, true); if (me.safe) return wait('YOU MADE IT!', 'Watch everybody else sweat'); return pad(T.control, T.verb, ph === 'teach' ? 'Try it now' : ph === 'count' ? 'Get ready...' : me.hit ? 'LAST CHANCE!' : r.twist || ''); }
   if (ph === 'mashoff' && r.mash?.includes(me.pid)) return pad('mash', 'MASH!', 'Break the tie');
   if (ph === 'sabotage') {
     if (me.picked) return wait('SHHH...', 'Watch the TV'); if (!me.sabs) return wait('ALL OUT', 'You used both of your sabotages');
