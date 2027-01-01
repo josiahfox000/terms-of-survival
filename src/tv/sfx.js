@@ -1,4 +1,4 @@
-// Little made-up noises, so the first version isn't silent. Real music and Poppy's voice come later.
+// Little made-up noises. The music is in music.js and Poppy's voice is in voice.js.
 let ac, out, muted = false;
 export const unlock = () => { ac ||= new (window.AudioContext || window.webkitAudioContext)(); ac.resume?.(); if (!out) { out = ac.createGain(); out.gain.value = 0.5; out.connect(ac.destination); } };
 export const audio = () => (ac ? { ac, out } : null);

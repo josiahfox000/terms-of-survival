@@ -16,6 +16,7 @@ Host keys: **Space** skips, **+ / -** robots, **L** lag check, **M** mute, **F**
 - Heads are shrunk from `art/originals` by `tools/make_heads.py`. Faces are never redrawn by hand. Bodies are drawn in `src/tv/sprite.js`.
 - `npm run e2e` also checks every phone control. `dev/deaths.mjs` draws every death on one sheet.
 - There are 14 traps; a night plays six different ones, and the ones it skips come up first next time.
+- The music is written as text in `src/core/songs.js` and played live by `src/tv/music.js`. `node dev/songs.mjs <folder>` saves every song as a file. Press N on the TV for music off.
 - `web/words.txt` is the spelling list (free SCOWL words, credit in `web/words-credit.txt`), built by `tools/make_words.mjs`.
 - Each trap lists its `twists`, and every night mixes them up. Poppy's lines are in `src/core/lines.js`; after changing one, rerun `tools/make_voice.py` (free Kokoro voice, recorded ahead). `npm test` fails if a recording is missing.
 - Shares Deep Spot's Firebase project and its published rules (`database.rules.json` is a copy). Rooms are prefixed `TS-`.

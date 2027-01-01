@@ -8,6 +8,8 @@ import { createTalker, LINES, lineAt, clips } from '../core/lines.js';
 import { loadWords } from '../core/words.js';
 import { LIMIT } from '../core/traps/base.js';
 import * as voice from './voice.js';
+import * as music from './music.js';
+import { pick } from '../core/songs.js';
 import { DRAW } from './traps/index.js';
 import { caption } from './people.js';
 import { text, R } from './gfx.js';
@@ -90,15 +92,15 @@ function frame() {
   if (L && !L.done) { const k = performance.now() - L.at; L.beats = Math.max(0, Math.min(8, Math.floor(k / 800) + 1)); if (k > 6900) { L.done = true; L.taps.sort((a, b) => a - b); if (L.taps.length >= 4) { L.lag = Math.max(0, Math.min(400, L.taps[L.taps.length >> 1] - 20)); lag = L.lag < 60 ? 0 : L.lag; try { localStorage.setItem('ts-lag', String(Math.round(lag))); } catch { /* fine */ } } setTimeout(() => (L = null), 3500); } }
   pads.tick(now);
   if (mode === 'night' && !L) { n.tick(now, pads.inputs); events(); push(); }
-  draw(now, t); requestAnimationFrame(frame);
+  music.play(L ? null : pick(n, mode === 'title'), voice.talking()); draw(now, t); requestAnimationFrame(frame);
 }
 const fit = () => { const k = Math.min(innerWidth / 640, innerHeight / 360); $('game').style.width = Math.floor(640 * k) + 'px'; $('game').style.height = Math.floor(360 * k) + 'px'; };
 addEventListener('resize', fit); fit();
 const full = () => (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen?.());
-$('go').onclick = begin; $('b-full').onclick = full; $('b-mute').onclick = () => ($('b-mute').textContent = mute() ? 'SOUND ON' : 'MUTE'); $('b-less').onclick = () => n.addBots(-1); $('b-more').onclick = () => n.addBots(1); $('b-skip').onclick = () => n.skip(); $('b-lag').onclick = startLag;
+$('go').onclick = begin; $('b-full').onclick = full; $('b-mute').onclick = () => ($('b-mute').textContent = mute() ? 'SOUND ON' : 'MUTE'); $('b-music').onclick = () => ($('b-music').textContent = music.toggle() ? 'MUSIC ON' : 'MUSIC OFF'); if (music.isOff()) $('b-music').textContent = 'MUSIC ON'; $('b-less').onclick = () => n.addBots(-1); $('b-more').onclick = () => n.addBots(1); $('b-skip').onclick = () => n.skip(); $('b-lag').onclick = startLag;
 let sure; $('b-new').onclick = () => { if (!sure) { $('b-new').textContent = 'SURE?'; sure = setTimeout(() => { sure = 0; $('b-new').textContent = 'NEW ROOM'; }, 2500); return; } sessionStorage.removeItem('ts-room'); location.reload(); };
 $('bar').addEventListener('click', () => document.activeElement?.blur());
-addEventListener('keydown', (e) => { if (e.repeat) return; const k = e.key.toLowerCase(); if (mode === 'title') { if (k === ' ' || k === 'enter') { e.preventDefault(); begin(); } return; } if (k === ' ') { e.preventDefault(); if (L) { if (!L.done) tapLag(); } else n.skip(); } else if (k === '+' || k === '=') n.addBots(1); else if (k === '-') n.addBots(-1); else if (k === 'm') $('b-mute').click(); else if (k === 'f') full(); else if (k === 'l' && !(L && !L.done)) startLag(); });
+addEventListener('keydown', (e) => { if (e.repeat) return; const k = e.key.toLowerCase(); if (mode === 'title') { if (k === ' ' || k === 'enter') { e.preventDefault(); begin(); } return; } if (k === ' ') { e.preventDefault(); if (L) { if (!L.done) tapLag(); } else n.skip(); } else if (k === '+' || k === '=') n.addBots(1); else if (k === '-') n.addBots(-1); else if (k === 'm') $('b-mute').click(); else if (k === 'n') $('b-music').click(); else if (k === 'f') full(); else if (k === 'l' && !(L && !L.done)) startLag(); });
 let hide; addEventListener('mousemove', () => { document.body.classList.add('show'); clearTimeout(hide); hide = setTimeout(() => document.body.classList.remove('show'), 2500); });
 const wake = () => navigator.wakeLock?.request('screen').catch(() => {}); document.addEventListener('visibilitychange', () => !document.hidden && wake()); wake();
 const words = fetch('words.txt').then((r) => (r.ok ? r.text() : Promise.reject(r.status))).then(loadWords).catch((e) => console.warn('no word list, so no spelling game', e));
