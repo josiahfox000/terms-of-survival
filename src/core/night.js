@@ -124,10 +124,10 @@ export function createNight({ rng = Math.random, traps, lag = () => 0 }) {
       return;
     }
     for (const p of people()) if (!p.seat && !p.on && now - p.off > MS.forget) P.delete(p.pid);
-    if (live().length) emptyAt = 0; else { emptyAt ||= now; if (now - emptyAt > MS.empty) return n.lobby(); }
+    if (live().length || n.demoing) emptyAt = 0; else { emptyAt ||= now; if (now - emptyAt > MS.empty) return n.lobby(); }
     if (n.phase === 'play') {
       left += dt / 1000;
-      const k = people().some((p) => p.seat && playing(p)) ? 1 : FAST;
+      const k = n.demoing || people().some((p) => p.seat && playing(p)) ? 1 : FAST;
       while (left >= STEP && !n.run.over) { left -= STEP; for (let i = 0; i < k && !n.run.over; i++) n.run.step(STEP, news(inputs)); }
       for (const e of n.run.ev.splice(0)) emit('run', { e });
       if (n.run.over) { score(); go('after', MS.after); }
@@ -155,6 +155,8 @@ export function createNight({ rng = Math.random, traps, lag = () => 0 }) {
       case 'mashoff': n.winner = mashWinner(n.mash.taps); return go('ending');
     }
   };
+  // robots only, for testing and for watching
+  n.demo = (k) => { n.demoing = true; n.wantBots = Math.min(MAX, Math.max(MIN, k)); fill(); begin(); };
   n.drain = () => n.ev.splice(0);
   // What the phones are told. Never who picked whom.
   n.view = () => ({

@@ -1,0 +1,23 @@
+@font-face { font-family: PS2P; src: url(pixel.woff2); }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; }
+html, body { margin: 0; height: 100%; background: #0e1c26; color: #e9fffb; font: 13px/1.6 PS2P, monospace; overscroll-behavior: none; }
+[hidden] { display: none !important; }
+.screen { min-height: 100dvh; padding: max(18px, env(safe-area-inset-top)) 16px max(18px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; align-items: center; gap: 14px; text-align: center; }
+h1 { font-size: 26px; line-height: 1.5; margin: 16vh 0 10px; color: #62f0e0; text-shadow: 0 4px 0 #0c5a58; } h1 span { font-size: 36px; color: #ffd23f; text-shadow: 0 4px 0 #b8453c; }
+h2 { font-size: 20px; margin: 6px 0; color: #62f0e0; } p { margin: 0; color: #b6cdd0; font-size: 11px; }
+form { display: flex; flex-direction: column; gap: 14px; width: 100%; max-width: 320px; }
+input { font: 28px PS2P, monospace; text-align: center; letter-spacing: 8px; padding: 16px 8px; background: #08121a; color: #fff; border: 4px solid #62f0e0; border-radius: 0; text-transform: uppercase; user-select: text; -webkit-user-select: text; width: 100%; }
+input::placeholder { color: #3d5a62; } #err { min-height: 3em; color: #ffd23f; }
+button { font-family: inherit; touch-action: manipulation; }
+.btn { font-size: 17px; line-height: 1.4; padding: 18px 12px; width: 100%; max-width: 420px; color: #10201f; background: #62f0e0; border: 0; box-shadow: 0 6px 0 #1a8479; }
+.btn:active { transform: translateY(4px); box-shadow: 0 2px 0 #1a8479; } .btn:disabled { background: #31505a; box-shadow: 0 6px 0 #1d323a; color: #8fb0b4; } .btn.on { background: #6fe08a; box-shadow: 0 6px 0 #2f8a48; } .btn.ghost { background: none; color: #b6cdd0; border: 3px solid #3d5a62; box-shadow: none; }
+#grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; width: 100%; max-width: 460px; }
+.card { position: relative; padding: 0 0 6px; background: #1a2c38; border: 3px solid #2f4a56; color: #fff; font-size: 9px; } .card img { width: 100%; display: block; aspect-ratio: 1; } .card b { display: block; margin-top: 5px; font-weight: 400; } .card i { display: block; font-style: normal; font-size: 7px; color: #8fb0b4; min-height: 1.6em; }
+.card.mine { border-color: var(--c); background: #24404e; box-shadow: 0 0 0 3px var(--c); } .card.mine i { color: #ffd23f; } .card.taken { opacity: 0.35; } #grid.locked .card:not(.mine) { opacity: 0.35; }
+#bots { display: flex; align-items: center; gap: 12px; font-size: 11px; } #bots button { width: 44px; height: 44px; font-size: 18px; background: #1a2c38; color: #62f0e0; border: 3px solid #62f0e0; padding: 0; }
+#s-pad { padding: 0; touch-action: none; } #pad { flex: 1; width: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 24px; background: #17303c; border: 12px solid var(--me, #62f0e0); touch-action: none; }
+#pad * { pointer-events: none; } #pad b { font-size: 32px; line-height: 1.4; font-weight: 400; padding: 0 10px; } #pad i { font-style: normal; font-size: 12px; color: #b6cdd0; min-height: 3.2em; padding: 0 16px; } #padface { width: 46vw; max-width: 220px; border: 5px solid var(--me); }
+#pad.down { background: var(--me, #62f0e0); } #pad.down b, #pad.down i { color: #0c1a20; } #pad.mash.down #padface { transform: scale(0.94) translateY(4px); }
+#vics { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; width: 100%; max-width: 420px; } .vic { display: flex; align-items: center; gap: 8px; padding: 6px; background: #1a2c38; border: 3px solid var(--c); color: #fff; font-size: 10px; text-align: left; line-height: 1.7; } .vic img { width: 52px; } .vic i { font-style: normal; color: #8fb0b4; font-size: 8px; display: block; } .vic.first { background: #4a2430; }
+#s-wait { justify-content: center; gap: 20px; } #waitface { width: 60vw; max-width: 260px; border: 6px solid var(--me); } #s-wait.dead #waitface { filter: grayscale(1) brightness(0.65); transform: rotate(-7deg); } #wait2 { font-size: 13px; padding: 0 12px; }
+#net { position: fixed; top: 0; left: 0; right: 0; z-index: 9; padding: 10px; text-align: center; background: #b8453c; font-size: 11px; }

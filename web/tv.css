@@ -1,0 +1,12 @@
+@font-face { font-family: PS2P; src: url(pixel.woff2); }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+body { display: grid; place-items: center; cursor: none; }
+body.show { cursor: default; }
+#game { image-rendering: pixelated; display: block; }
+#go { position: fixed; inset: 0; background: none; border: 0; cursor: pointer; }
+#go[hidden] { display: none; }
+#bar { position: fixed; left: 0; right: 0; bottom: 14px; display: flex; gap: 10px; justify-content: center; opacity: 0; pointer-events: none; transition: opacity 0.2s; }
+.show #bar { opacity: 1; pointer-events: auto; }
+#bar button { font: 11px PS2P, monospace; color: #62f0e0; background: #171425; border: 3px solid #62f0e0; padding: 10px 12px; cursor: pointer; }
+#bar button:hover { background: #12514e; }

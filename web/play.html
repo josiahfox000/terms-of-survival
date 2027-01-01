@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
+    <meta name="theme-color" content="#0e1c26" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <title>Terms of Survival</title>
+    <link rel="icon" href="icon.png" /><link rel="apple-touch-icon" href="icon.png" />
+    <link rel="stylesheet" href="phone.css" />
+  </head>
+  <body>
+    <div id="net" hidden>Reconnecting...</div>
+    <section class="screen" id="s-join">
+      <h1>TERMS OF<br /><span>SURVIVAL</span></h1>
+      <form id="join"><input id="code" maxlength="4" placeholder="CODE" aria-label="Room code from the TV" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false" enterkeyhint="go" /><button id="go" class="btn">I AGREE</button><p id="err" role="status"></p></form>
+    </section>
+    <section class="screen" id="s-pick" hidden>
+      <h2>WHO ARE YOU?</h2><div id="grid"></div>
+      <div id="bots"><span>ROBOTS</span><button id="less" aria-label="One less robot">-</button><b id="nbots">0</b><button id="more" aria-label="One more robot">+</button></div>
+      <button id="ready" class="btn">PICK SOMEBODY</button><p id="sub"></p>
+    </section>
+    <section class="screen" id="s-pad" hidden><div id="pad" role="button"><img id="padface" alt="" /><b id="padverb"></b><i id="padsub"></i></div></section>
+    <section class="screen" id="s-sab" hidden><h2>SNITCH ON...</h2><p id="sableft"></p><div id="vics"></div><button id="save" class="btn ghost">SAVE IT</button></section>
+    <section class="screen" id="s-wait" hidden><img id="waitface" alt="" /><h2 id="wait1"></h2><p id="wait2"></p><button id="again" class="btn" hidden>PLAY AGAIN</button></section>
+    <script type="module" src="phone.js"></script>
+  </body>
+</html>

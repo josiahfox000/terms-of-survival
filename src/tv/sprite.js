@@ -21,7 +21,19 @@ const LOOK = {
 };
 // Joints, measured from the ground between the feet; y goes down. Each pose only says what differs from standing.
 const STAND = { body: 0, head: 0, lf: [-6, 0], rf: [6, 0], lh: [-15, -12], rh: [15, -12] };
-export const POSES = { stand: () => STAND };
+const sw = (t, k = 1) => Math.sin(t * k);
+// t is in seconds. lf/rf = feet (x, height), lh/rh = hands, body and head = how far they drop.
+export const POSES = {
+  stand: (t) => ({ head: sw(t, 3) > 0.3 ? 1 : 0 }),
+  run: (t) => { const a = t * 15, s = Math.sin(a), c = Math.cos(a); return { body: Math.abs(s) > 0.6 ? -2 : 0, lf: [-3 + s * 8, Math.min(0, -c * 6)], rf: [3 - s * 8, Math.min(0, c * 6)], lh: [-13 - s * 4, -14 - s * 4], rh: [13 - s * 4, -14 + s * 4] }; },
+  freeze: () => ({ lf: [-9, -2], rf: [8, 0], lh: [-18, -20], rh: [17, -9] }),
+  jump: () => ({ lf: [-8, -5], rf: [8, -2], lh: [-19, -27], rh: [19, -27] }),
+  push: (t) => ({ body: 1 + (sw(t, 22) > 0 ? 1 : 0), head: 1, lf: [-9, 0], rf: [9, 0], lh: [-22, -44], rh: [22, -44] }),
+  lean: (t) => ({ body: 0, lf: [-10, 0], rf: [7, 0], lh: [-19, -22 - sw(t, 9) * 3], rh: [19, -12 + sw(t, 9) * 3] }),
+  scared: (t) => ({ head: sw(t, 40) > 0 ? 1 : 0, lf: [-5, 0], rf: [5, 0], lh: [-20, -30], rh: [20, -30] }),
+  cheer: (t) => { const u = Math.abs(sw(t, 7)); return { body: -u * 4, lf: [-6, -u * 4], rf: [6, -u * 4], lh: [-21, -42 - u * 4], rh: [21, -42 - u * 4] }; },
+  carried: (t) => ({ lf: [-5 + sw(t, 13) * 4, 2], rf: [5 - sw(t, 11) * 4, 2], lh: [-20, -40 + sw(t, 17) * 4], rh: [20, -40 - sw(t, 15) * 4] }),
+};
 
 function paper() {
   const data = new Uint8ClampedArray(W * H * 4);
@@ -49,6 +61,7 @@ const tube = (set, x0, y0, x1, y1, r, R) => {
 };
 export function renderPerson(id, pose = 'stand', t = 0) {
   const L = LOOK[id], P = { ...STAND, ...POSES[pose](t) }, { data, put, piece } = paper();
+  for (const k of ['body', 'head']) P[k] = Math.round(P[k]);
   const g = OY, hip = g - 11 + P.body, neck = hip - 15, wide = L.wide ? 1 : 0;
   for (const [f, side] of [[P.lf, -1], [P.rf, 1]]) {
     piece((s) => {
